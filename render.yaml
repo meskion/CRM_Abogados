@@ -1,0 +1,29 @@
+databases:
+  - name: crm-abogados-demo-db
+    databaseName: crm_abogados
+    user: crm_abogados
+    plan: free
+    region: frankfurt
+
+services:
+  - type: web
+    name: crm-abogados-demo
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --no-input && python manage.py migrate && python manage.py seed_demo
+    startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
+    healthCheckPath: /health/
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: crm-abogados-demo-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "false"
+      - key: ALLOWED_HOSTS
+        value: ".onrender.com"
+      - key: DEMO_PASSWORD
+        value: "demo-abogados-2026"

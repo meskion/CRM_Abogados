@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Resumen{% endblock %}
+{% block breadcrumb %}Resumen{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <span class="eyebrow">PANEL DEL DESPACHO</span>
+    <h1>Buenos días, {{ user.get_full_name|default:user.username }}</h1>
+    <p>Una vista clara de tus clientes, expedientes y documentos.</p>
+  </div>
+  <a class="button button-primary" href="{% url 'clients:create' %}"><span>＋</span> Nuevo cliente</a>
+</div>
+
+<div class="welcome-banner">
+  <div class="welcome-icon">✳</div>
+  <div><strong>Bienvenido/a a la demo de LexVeltia</strong><p>Explora el CRM con datos inventados. Puedes crear clientes, abrir expedientes y cargar documentos de prueba.</p></div>
+  <span class="banner-tag">SOLO PRUEBAS</span>
+</div>
+
+<div class="stat-grid">
+  <a class="stat-card" href="{% url 'clients:list' %}">
+    <span class="stat-icon icon-lilac">◉</span><span class="stat-label">Clientes activos</span>
+    <strong>{{ active_client_count }}</strong><small>Ver todos los clientes <span>→</span></small>
+  </a>
+  <a class="stat-card" href="{% url 'matters:list' %}">
+    <span class="stat-icon icon-blue">▤</span><span class="stat-label">Expedientes</span>
+    <strong>{{ matter_count }}</strong><small>Consultar expedientes <span>→</span></small>
+  </a>
+  <a class="stat-card" href="{% url 'documents:list' %}">
+    <span class="stat-icon icon-amber">▧</span><span class="stat-label">Documentos</span>
+    <strong>{{ document_count }}</strong><small>Buscar documentos <span>→</span></small>
+  </a>
+</div>
+
+<div class="section-heading">
+  <div><span class="eyebrow">ACTIVIDAD</span><h2>Expedientes recientes</h2></div>
+  <a class="text-link" href="{% url 'matters:list' %}">Ver todos <span>→</span></a>
+</div>
+<div class="panel">
+  {% if recent_matters %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>EXPEDIENTE</th><th>CLIENTE</th><th>ESTADO</th><th>ACTUALIZADO</th><th></th></tr></thead>
+        <tbody>
+          {% for matter in recent_matters %}
+            <tr>
+              <td><a class="table-primary" href="{% url 'matters:detail' matter.pk %}"><span class="matter-symbol">▤</span>{{ matter.reference }} <small>{{ matter.title }}</small></a></td>
+              <td><a class="table-link" href="{% url 'clients:detail' matter.client.pk %}">{{ matter.client.full_name }}</a></td>
+              <td><span class="status status-{{ matter.status }}">{{ matter.get_status_display }}</span></td>
+              <td class="muted">{{ matter.updated_at|date:"j M Y" }}</td>
+              <td><a class="row-arrow" href="{% url 'matters:detail' matter.pk %}" aria-label="Abrir expediente">→</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state"><span class="empty-icon">▤</span><strong>Aún no hay expedientes</strong><p>Crea un expediente desde la ficha de un cliente.</p><a class="button button-secondary" href="{% url 'clients:list' %}">Ver clientes</a></div>
+  {% endif %}
+</div>
+{% endblock %}

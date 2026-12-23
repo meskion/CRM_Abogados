@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Iniciar sesión{% endblock %}
+{% block auth_content %}
+<div class="auth-layout">
+  <section class="auth-aside">
+    <a class="brand brand-light" href="{% url 'login' %}">
+      <span class="brand-mark">L</span><span><strong>LexVeltia</strong><small>GESTIÓN JURÍDICA</small></span>
+    </a>
+    <div class="auth-aside-copy">
+      <span class="eyebrow light-eyebrow">TU DESPACHO, EN ORDEN</span>
+      <h1>Cada asunto,<br>en su sitio.</h1>
+      <p>Clientes, expedientes y documentos en un espacio de trabajo claro y sencillo.</p>
+    </div>
+    <div class="auth-aside-footer">Demostración funcional · Información inventada</div>
+  </section>
+  <section class="auth-panel">
+    <div class="login-card">
+      <div class="login-mark">L</div>
+      <span class="eyebrow">BIENVENIDO/A</span>
+      <h2>Accede a tu despacho</h2>
+      <p class="muted">Introduce tus credenciales para entrar en la demo.</p>
+      {% if form.errors %}
+        <div class="form-alert" role="alert">El usuario o la contraseña no son correctos.</div>
+      {% endif %}
+      <form method="post" class="form-stack">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        <div class="field">
+          <label for="id_username">Usuario</label>
+          <input id="id_username" name="username" type="text" autocomplete="username" required autofocus>
+        </div>
+        <div class="field">
+          <label for="id_password">Contraseña</label>
+          <input id="id_password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <button class="button button-primary button-wide" type="submit">Entrar en la demo <span>→</span></button>
+      </form>
+      <div class="demo-credentials">
+        <strong>Acceso de demostración</strong>
+        <span>Usuario: <code>demo</code></span>
+        <span>Contraseña: <code>demo-abogados-2026</code></span>
+        <small>Los registros de este entorno son ficticios y pueden desaparecer.</small>
+      </div>
+    </div>
+    <p class="auth-legal">No introduzcas datos de clientes ni documentos reales.</p>
+  </section>
+</div>
+{% endblock %}

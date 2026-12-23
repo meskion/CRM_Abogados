@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}{{ client.full_name }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'clients:list' %}">Clientes</a> <span>/</span> {{ client.full_name }}{% endblock %}
+{% block content %}
+<div class="back-link"><a href="{% url 'clients:list' %}">← Volver a clientes</a></div>
+<div class="page-heading detail-heading">
+  <div class="identity-heading"><span class="avatar avatar-large">{{ client.full_name|first|upper }}</span><div><span class="eyebrow">FICHA DE CLIENTE</span><h1>{{ client.full_name }}</h1><span class="status status-{{ client.status }}">{{ client.get_status_display }}</span></div></div>
+  <div class="button-row"><a class="button button-secondary" href="{% url 'matters:create' %}?client={{ client.pk }}">＋ Nuevo expediente</a><a class="button button-primary" href="{% url 'clients:edit' client.pk %}">Editar ficha</a></div>
+</div>
+<div class="detail-grid">
+  <section class="panel detail-card">
+    <div class="card-heading"><div><span class="eyebrow">INFORMACIÓN</span><h2>Datos de contacto</h2></div><span class="subtle-icon">◉</span></div>
+    <dl class="detail-list">
+      <div><dt>Correo electrónico</dt><dd>{% if client.email %}<a href="mailto:{{ client.email }}">{{ client.email }}</a>{% else %}No indicado{% endif %}</dd></div>
+      <div><dt>Teléfono</dt><dd>{{ client.phone|default:"No indicado" }}</dd></div>
+      <div><dt>Estado</dt><dd>{{ client.get_status_display }}</dd></div>
+      <div><dt>Ficha creada</dt><dd>{{ client.created_at|date:"j F Y" }}</dd></div>
+      {% if client.notes %}<div class="detail-notes"><dt>Notas</dt><dd>{{ client.notes|linebreaksbr }}</dd></div>{% endif %}
+    </dl>
+  </section>
+  <section class="panel detail-card">
+    <div class="card-heading"><div><span class="eyebrow">ASUNTOS</span><h2>Expedientes vinculados</h2></div><span class="count-badge">{{ matters|length }}</span></div>
+    {% if matters %}
+      <div class="compact-list">
+        {% for matter in matters %}
+          <a class="compact-row" href="{% url 'matters:detail' matter.pk %}"><span class="compact-symbol">▤</span><span class="compact-copy"><strong>{{ matter.reference }} · {{ matter.title }}</strong><small>{{ matter.get_status_display }} · Actualizado {{ matter.updated_at|date:"j M Y" }}</small></span><span class="row-arrow">→</span></a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-inline"><span>No hay expedientes vinculados.</span><a href="{% url 'matters:create' %}?client={{ client.pk }}">Crear uno →</a></div>
+    {% endif %}
+  </section>
+</div>
+<div class="section-heading section-heading-spaced"><div><span class="eyebrow">ARCHIVO</span><h2>Documentos recientes</h2></div><a class="button button-secondary button-small" href="{% url 'documents:upload' %}?client={{ client.pk }}">＋ Subir documento</a></div>
+<div class="panel">
+  {% if documents %}
+    <div class="compact-list">
+      {% for document in documents %}
+        <div class="compact-row document-row"><span class="file-icon">PDF</span><span class="compact-copy"><strong>{{ document.title }}</strong><small>{{ document.original_filename }} · {{ document.uploaded_at|date:"j M Y" }}</small></span><a class="button button-text button-small" href="{% url 'documents:download' document.pk %}">Abrir ↗</a></div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-inline"><span>Este cliente todavía no tiene documentos.</span><a href="{% url 'documents:upload' %}?client={{ client.pk }}">Subir documento →</a></div>
+  {% endif %}
+</div>
+{% endblock %}

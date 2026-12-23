@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ matter.reference }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'matters:list' %}">Expedientes</a> <span>/</span> {{ matter.reference }}{% endblock %}
+{% block content %}
+<div class="back-link"><a href="{% url 'matters:list' %}">← Volver a expedientes</a></div>
+<div class="page-heading detail-heading">
+  <div><span class="eyebrow">EXPEDIENTE {{ matter.reference }}</span><h1>{{ matter.title }}</h1><a class="client-context" href="{% url 'clients:detail' matter.client.pk %}"><span class="avatar avatar-mini">{{ matter.client.full_name|first|upper }}</span>{{ matter.client.full_name }} <span>↗</span></a></div>
+  <div class="button-row"><a class="button button-secondary" href="{% url 'documents:upload' %}?client={{ matter.client.pk }}&matter={{ matter.pk }}">＋ Subir documento</a><a class="button button-primary" href="{% url 'matters:edit' matter.pk %}">Editar expediente</a></div>
+</div>
+<div class="detail-grid">
+  <section class="panel detail-card">
+    <div class="card-heading"><div><span class="eyebrow">RESUMEN</span><h2>Datos del asunto</h2></div><span class="status status-{{ matter.status }}">{{ matter.get_status_display }}</span></div>
+    <dl class="detail-list">
+      <div><dt>Número de expediente</dt><dd>{{ matter.reference }}</dd></div>
+      <div><dt>Cliente</dt><dd><a href="{% url 'clients:detail' matter.client.pk %}">{{ matter.client.full_name }}</a></dd></div>
+      <div><dt>Estado</dt><dd>{{ matter.get_status_display }}</dd></div>
+      <div><dt>Última modificación</dt><dd>{{ matter.updated_at|date:"j F Y" }}</dd></div>
+      {% if matter.description %}<div class="detail-notes"><dt>Descripción</dt><dd>{{ matter.description|linebreaksbr }}</dd></div>{% endif %}
+    </dl>
+  </section>
+  <section class="panel detail-card">
+    <div class="card-heading"><div><span class="eyebrow">ARCHIVO DEL ASUNTO</span><h2>Documentos</h2></div><span class="count-badge">{{ documents|length }}</span></div>
+    {% if documents %}
+      <div class="compact-list">{% for document in documents %}
+        <div class="compact-row document-row"><span class="file-icon">DOC</span><span class="compact-copy"><strong>{{ document.title }}</strong><small>{{ document.original_filename }} · {{ document.uploaded_at|date:"j M Y" }}</small></span><a class="button button-text button-small" href="{% url 'documents:download' document.pk %}">Abrir ↗</a></div>
+      {% endfor %}</div>
+    {% else %}
+      <div class="empty-inline"><span>No hay documentos en este expediente.</span><a href="{% url 'documents:upload' %}?client={{ matter.client.pk }}&matter={{ matter.pk }}">Subir documento →</a></div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Expedientes{% endblock %}
+{% block breadcrumb %}Expedientes{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><span class="eyebrow">ASUNTOS DEL DESPACHO</span><h1>Expedientes</h1><p>Todos los asuntos vinculados a sus clientes.</p></div>
+  <a class="button button-primary" href="{% url 'matters:create' %}"><span>＋</span> Nuevo expediente</a>
+</div>
+<div class="toolbar">
+  <form method="get" class="search-form"><label class="sr-only" for="matter-search">Buscar expedientes</label><span class="search-icon">⌕</span><input id="matter-search" type="search" name="q" value="{{ query }}" placeholder="Buscar por número, asunto o cliente">{% if query %}<a class="clear-search" href="{% url 'matters:list' %}">Limpiar</a>{% endif %}<button class="button button-secondary button-small" type="submit">Buscar</button></form>
+  <span class="result-count">{{ matters|length }} resultado{{ matters|length|pluralize:"s" }}</span>
+</div>
+<div class="panel">
+  {% if matters %}
+    <div class="table-wrap"><table>
+      <thead><tr><th>EXPEDIENTE</th><th>CLIENTE</th><th>ESTADO</th><th>ACTUALIZADO</th><th></th></tr></thead>
+      <tbody>{% for matter in matters %}<tr>
+        <td><a class="table-primary" href="{% url 'matters:detail' matter.pk %}"><span class="matter-symbol">▤</span>{{ matter.reference }}<small>{{ matter.title }}</small></a></td>
+        <td><a class="table-link" href="{% url 'clients:detail' matter.client.pk %}">{{ matter.client.full_name }}</a></td>
+        <td><span class="status status-{{ matter.status }}">{{ matter.get_status_display }}</span></td>
+        <td class="muted">{{ matter.updated_at|date:"j M Y" }}</td>
+        <td><a class="row-arrow" href="{% url 'matters:detail' matter.pk %}" aria-label="Abrir expediente">→</a></td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  {% else %}
+    <div class="empty-state"><span class="empty-icon">▤</span><strong>{% if query %}No se encontraron expedientes{% else %}Aún no hay expedientes{% endif %}</strong><p>{% if query %}Prueba con otro número, asunto o cliente.{% else %}Crea un expediente vinculado a una ficha de cliente.{% endif %}</p>{% if not query %}<a class="button button-primary" href="{% url 'matters:create' %}">Crear expediente</a>{% endif %}</div>
+  {% endif %}
+</div>
+{% endblock %}

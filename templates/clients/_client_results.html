@@ -1,0 +1,24 @@
+<div class="result-summary">{{ clients|length }} resultado{{ clients|length|pluralize:"s" }}</div>
+<div class="panel">
+  {% if clients %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>CLIENTE</th><th>CONTACTO</th><th>EXPEDIENTES</th><th>ESTADO</th><th>ÚLTIMA MODIFICACIÓN</th><th></th></tr></thead>
+        <tbody>
+          {% for client in clients %}
+            <tr>
+              <td><a class="table-primary client-name" href="{% url 'clients:detail' client.pk %}"><span class="avatar avatar-soft">{{ client.full_name|first|upper }}</span>{{ client.full_name }}</a></td>
+              <td><span class="contact-lines">{{ client.email|default:"—" }}<small>{{ client.phone|default:"Sin teléfono" }}</small></span></td>
+              <td><span class="count-badge">{{ client.matter_count }}</span></td>
+              <td><span class="status status-{{ client.status }}">{{ client.get_status_display }}</span></td>
+              <td class="muted">{{ client.updated_at|date:"j M Y" }}</td>
+              <td><a class="row-arrow" href="{% url 'clients:detail' client.pk %}" aria-label="Abrir ficha">→</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state"><span class="empty-icon">◉</span><strong>{% if query %}No se encontraron clientes{% else %}Aún no hay clientes{% endif %}</strong><p>{% if query %}Prueba con otro término de búsqueda.{% else %}Crea la primera ficha para empezar a organizar el despacho.{% endif %}</p>{% if not query %}<a class="button button-primary" href="{% url 'clients:create' %}">Crear cliente</a>{% endif %}</div>
+  {% endif %}
+</div>
