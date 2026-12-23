@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Administración de usuarios{% endblock %}
+{% block breadcrumb %}Administración{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><span class="eyebrow">ADMINISTRACIÓN</span><h1>Usuarios</h1><p>Gestiona las cuentas y sus permisos de acceso.</p></div>
+  <a class="button button-primary" href="{% url 'accounts:user_create' %}">＋ Nuevo usuario</a>
+</div>
+<div class="panel">
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>USUARIO</th><th>NOMBRE</th><th>CORREO</th><th>ROL</th><th>ESTADO</th><th></th></tr></thead>
+      <tbody>
+        {% for managed_user in managed_users %}
+          <tr>
+            <td><strong>{{ managed_user.username }}</strong></td>
+            <td>{{ managed_user.get_full_name|default:"No indicado" }}</td>
+            <td>{{ managed_user.email|default:"No indicado" }}</td>
+            <td>{% if managed_user.is_superuser %}Superusuario{% elif managed_user.is_staff %}Administrador{% else %}Empleado{% endif %}</td>
+            <td>{% if managed_user.is_active %}Activo{% else %}Inactivo{% endif %}</td>
+            <td>{% if not managed_user.is_superuser %}<a class="button button-text button-small" href="{% url 'accounts:user_edit' managed_user.pk %}">Editar</a>{% else %}<span class="muted">Gestión externa</span>{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

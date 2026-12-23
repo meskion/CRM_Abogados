@@ -1,25 +1,37 @@
 import os
 
 from django.contrib.auth import get_user_model
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
+from django.db import transaction
 
 from clients.models import Client
 from matters.models import Matter
 
 
 class Command(BaseCommand):
-    help = "Crea una cuenta y registros completamente ficticios para probar la demo."
+    help = "Crea cuentas y registros completamente ficticios para probar la demo."
 
+    @transaction.atomic
     def handle(self, *args, **options):
         user_model = get_user_model()
         username = os.environ.get("DEMO_USERNAME", "demo")
         password = os.environ.get("DEMO_PASSWORD", "demo-abogados-2026")
-        user, _ = user_model.objects.get_or_create(
+        if username == "demo_admin":
+            raise CommandError("DEMO_USERNAME no puede coincidir con demo_admin.")
+        user, created = user_model.objects.get_or_create(
             username=username,
             defaults={"email": "demo@example.test"},
         )
-        user.set_password(password)
-        user.save(update_fields=["password"])
+        if created:
+            user.set_password(password)
+            user.save(update_fields=["password"])
+        admin, created = user_model.objects.get_or_create(
+            username="demo_admin",
+            defaults={"email": "demo-admin@example.test", "is_staff": True},
+        )
+        if created:
+            admin.set_password(password)
+            admin.save(update_fields=["password"])
 
         sample_clients = [
             {
@@ -86,6 +98,6 @@ class Command(BaseCommand):
 
         self.stdout.write(
             self.style.SUCCESS(
-                f"Demo lista. Usuario: {username}. Contraseña configurada desde DEMO_PASSWORD."
+                f"Demo lista. Cuentas iniciales: {username} y demo_admin. Las cuentas existentes no se modifican."
             )
         )

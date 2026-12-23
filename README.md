@@ -9,6 +9,7 @@ LexVeltia es una demostración de CRM para un despacho de abogados. Reúne las f
 La aplicación permite:
 
 - Acceder con usuario y contraseña.
+- Administrar usuarios, roles y contraseñas desde una vista accesible solo a administradores; las cuentas pueden desactivarse sin borrar sus registros.
 - Crear, editar y buscar fichas de clientes.
 - Crear, editar y buscar expedientes vinculados a un cliente.
 - Subir y buscar documentos asociados a un cliente y, opcionalmente, a un expediente.
@@ -66,10 +67,15 @@ Sin `DATABASE_URL`, Django utiliza SQLite local. Para usar PostgreSQL, toma `.en
 
 ### Acceso de demostración
 
-- Usuario: `demo`
-- Contraseña: `demo-abogados-2026`
+- Empleado: `demo`
+- Administrador: `demo_admin`
+- Contraseña inicial para ambas cuentas: `demo-abogados-2026`
 
-Esta cuenta está destinada exclusivamente a probar la aplicación con datos ficticios.
+Estas cuentas están destinadas exclusivamente a probar la aplicación con datos ficticios. El administrador puede crear usuarios, cambiar su rol o contraseña y activar o desactivar cuentas; debe quedar al menos un administrador activo. Los superusuarios de Django se gestionan fuera de esta vista.
+
+Al desactivar una cuenta se conservan sus tareas y eventos personales, pero no se pueden consultar ni reasignar desde otra cuenta; será necesario reactivarla para acceder a ellos.
+
+`seed_demo` configura la contraseña inicial mediante `DEMO_PASSWORD` y crea las cuentas únicamente si no existen; no restablece contraseñas, roles ni estados existentes. `DEMO_USERNAME` permite cambiar el nombre inicial de la cuenta de empleado y no puede ser `demo_admin`.
 
 ## Vista previa en Render
 
@@ -77,7 +83,7 @@ La demo está disponible en <https://crm-abogados-demo.onrender.com/>. El archiv
 
 La vista previa es pública y **descartable**:
 
-- La cuenta de demostración es pública y cualquier persona puede acceder a ella.
+- Las cuentas de demostración, incluida la administradora, son públicas y cualquier persona puede utilizarlas para modificar usuarios y datos.
 - El servicio web gratuito se duerme tras 15 minutos sin tráfico y puede tardar cerca de un minuto en volver.
 - Los archivos subidos se guardan en el sistema efímero del servicio y pueden perderse al dormir, reiniciar o desplegar. La ficha del documento en PostgreSQL podría seguir visible aunque el archivo ya no exista.
 - El PostgreSQL gratuito está limitado a 1 GB, expira a los 30 días y no tiene copias de seguridad.
