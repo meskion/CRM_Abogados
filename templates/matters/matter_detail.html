@@ -29,4 +29,23 @@
     {% endif %}
   </section>
 </div>
+<div class="section-heading section-heading-spaced">
+  <div><span class="eyebrow">ORGANIZACIÓN PERSONAL</span><h2>Agenda y tareas</h2></div>
+  <div class="button-row"><a class="button button-secondary button-small" href="{% url 'agenda:task_create' %}?matter={{ matter.pk }}">＋ Nueva tarea</a><a class="button button-secondary button-small" href="{% url 'agenda:event_create' %}?matter={{ matter.pk }}">＋ Nuevo evento</a></div>
+</div>
+<div class="panel">
+  <div class="empty-inline"><span>Solo verás los elementos asignados a tu usuario.</span><a href="{% url 'agenda:calendar' %}">Abrir agenda →</a></div>
+  {% if tasks or events %}
+    <div class="compact-list matter-agenda-list">
+      {% for task in tasks %}
+        <a class="compact-row" href="{% url 'agenda:task_detail' task.pk %}"><span class="compact-symbol">☑</span><span class="compact-copy"><strong>{{ task.title }}</strong><small>Tarea · {{ task.due_date|date:"d/m/Y" }} · {{ task.get_status_display }}</small></span><span class="row-arrow">→</span></a>
+      {% endfor %}
+      {% for event in events %}
+        <a class="compact-row" href="{% url 'agenda:event_detail' event.pk %}"><span class="compact-symbol">▦</span><span class="compact-copy"><strong>{{ event.title }}</strong><small>{{ event.get_kind_display }} · {{ event.starts_at|date:"d/m/Y H:i" }} · {{ event.get_status_display }}</small></span><span class="row-arrow">→</span></a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-inline"><span>No tienes tareas ni eventos asignados a este expediente.</span></div>
+  {% endif %}
+</div>
 {% endblock %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{% if task %}{{ task.title }}{% else %}{{ event.title }}{% endif %}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'agenda:calendar' %}">Agenda</a> <span>/</span> {% if task %}Tarea{% else %}Evento{% endif %}{% endblock %}
+{% block content %}
+<div class="back-link"><a href="{% if task %}{% url 'agenda:tasks' %}{% else %}{% url 'agenda:calendar' %}{% endif %}">← Volver</a></div>
+<div class="page-heading detail-heading">
+  {% if task %}
+    <div><span class="eyebrow">TAREA</span><h1>{{ task.title }}</h1></div>
+    <a class="button button-primary" href="{% url 'agenda:task_edit' task.pk %}">Editar tarea</a>
+  {% else %}
+    <div><span class="eyebrow">{{ event.get_kind_display|upper }}</span><h1>{{ event.title }}</h1></div>
+    <a class="button button-primary" href="{% url 'agenda:event_edit' event.pk %}">Editar evento</a>
+  {% endif %}
+</div>
+<section class="panel detail-card">
+  <div class="card-heading"><div><span class="eyebrow">ORGANIZACIÓN PERSONAL</span><h2>Detalles</h2></div></div>
+  <dl class="detail-list">
+    {% if task %}
+      <div><dt>Expediente</dt><dd><a href="{% url 'matters:detail' task.matter.pk %}">{{ task.matter.reference }} · {{ task.matter.title }}</a></dd></div>
+      <div><dt>Responsable</dt><dd>{{ task.assignee.get_full_name|default:task.assignee.username }}</dd></div>
+      <div><dt>Fecha de vencimiento</dt><dd>{{ task.due_date|date:"d/m/Y" }}</dd></div>
+      <div><dt>Estado</dt><dd>{{ task.get_status_display }}</dd></div>
+      {% if task.description %}<div class="detail-notes"><dt>Descripción</dt><dd>{{ task.description|linebreaksbr }}</dd></div>{% endif %}
+    {% else %}
+      <div><dt>Tipo</dt><dd>{{ event.get_kind_display }}</dd></div>
+      <div><dt>Expediente</dt><dd>{% if event.matter %}<a href="{% url 'matters:detail' event.matter.pk %}">{{ event.matter.reference }} · {{ event.matter.title }}</a>{% else %}Sin expediente{% endif %}</dd></div>
+      <div><dt>Responsable</dt><dd>{{ event.assignee.get_full_name|default:event.assignee.username }}</dd></div>
+      <div><dt>Fecha y hora</dt><dd>{{ event.starts_at|date:"d/m/Y H:i" }}</dd></div>
+      {% if event.ends_at %}<div><dt>Fin de la cita</dt><dd>{{ event.ends_at|date:"d/m/Y H:i" }}</dd></div>{% endif %}
+      <div><dt>Estado</dt><dd>{{ event.get_status_display }}</dd></div>
+      {% if event.description %}<div class="detail-notes"><dt>Descripción</dt><dd>{{ event.description|linebreaksbr }}</dd></div>{% endif %}
+    {% endif %}
+  </dl>
+</section>
+{% endblock %}

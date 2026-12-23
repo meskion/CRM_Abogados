@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Tareas{% endblock %}
+{% block breadcrumb %}Tareas{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">ORGANIZACIÓN PERSONAL</span><h1>Mis tareas</h1><p>Tareas asignadas a tu usuario.</p></div><a class="button button-primary" href="{% url 'agenda:task_create' %}">＋ Nueva tarea</a></div>
+<div class="panel">
+  {% if tasks %}
+    <div class="table-wrap"><table><thead><tr><th>TAREA</th><th>EXPEDIENTE</th><th>VENCIMIENTO</th><th>ESTADO</th><th></th></tr></thead>
+      <tbody>{% for task in tasks %}<tr><td><a class="table-primary" href="{% url 'agenda:task_detail' task.pk %}">{{ task.title }}</a></td><td><a class="table-link" href="{% url 'matters:detail' task.matter.pk %}">{{ task.matter.reference }}</a></td><td>{{ task.due_date|date:"d/m/Y" }}</td><td>{{ task.get_status_display }}</td><td><a class="row-arrow" href="{% url 'agenda:task_detail' task.pk %}" aria-label="Ver tarea">→</a></td></tr>{% endfor %}</tbody>
+    </table></div>
+  {% else %}<div class="empty-state"><strong>No tienes tareas asignadas</strong><p>Crea una tarea para empezar.</p><a class="button button-primary" href="{% url 'agenda:task_create' %}">Nueva tarea</a></div>{% endif %}
+</div>
+{% endblock %}

@@ -28,6 +28,7 @@ INSTALLED_APPS = [
     "clients",
     "matters",
     "documents",
+    "agenda",
 ]
 
 MIDDLEWARE = [

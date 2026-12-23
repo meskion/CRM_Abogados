@@ -124,6 +124,26 @@ tbody tr:hover { background: #fcfcfe; }
 .clear-search { color: #7466c9; font-size: 9px; white-space: nowrap; }
 .result-count { color: #929cab; font-size: 10px; white-space: nowrap; }
 .result-summary { margin: -5px 0 9px; color: #929cab; font-size: 10px; text-align: right; }
+.alert-panel { padding: 16px 18px; margin-bottom: 30px; }
+.alert-panel p { margin: 0 0 10px; color: #788494; font-size: 10px; line-height: 1.5; }
+.alert-panel form p { margin: 10px 0 0; color: #6858cf; }
+.agenda-warning { margin: 0 0 20px; }
+.calendar-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.calendar-toolbar strong { font-size: 12px; }
+.calendar-active { background: #f0edff; color: #5545bd; border-color: #c9c1f3; }
+.calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.calendar-single { grid-template-columns: 1fr; }
+.calendar-day, .calendar-blank { min-height: 100px; padding: 10px; border-right: 1px solid #eff1f4; border-bottom: 1px solid #eff1f4; }
+.calendar-today { background: #faf9ff; }
+.calendar-day h2 { margin: 0 0 8px; font-size: 10px; }
+.calendar-entry { display: block; padding: 5px; margin-bottom: 4px; background: #f0edff; color: #5545bd; border-radius: 4px; font-size: 9px; overflow-wrap: anywhere; }
+.calendar-entry small { display: block; color: #788494; }
+.calendar-empty { font-size: 9px; color: #9da6b1; }
+@media (max-width: 760px) {
+  .calendar-grid { grid-template-columns: 1fr; }
+  .calendar-blank { display: none; }
+  .calendar-day { min-height: 60px; }
+}
 .client-name { gap: 8px; }
 .avatar-soft { width: 28px; height: 28px; background: #eeebff; color: #6e5fca; }
 .contact-lines { display: block; color: #687486; }
@@ -156,6 +176,7 @@ tbody tr:hover { background: #fcfcfe; }
 .detail-notes { display: block !important; }
 .detail-notes dd { margin-top: 7px; line-height: 1.6; }
 .compact-list { display: grid; }
+.matter-agenda-list { padding: 0 18px; }
 .compact-row { min-height: 56px; padding: 10px 0; border-bottom: 1px solid #f0f1f4; display: flex; align-items: center; gap: 10px; }
 .compact-row:last-child { border-bottom: 0; }
 .compact-symbol { width: 28px; height: 28px; flex: 0 0 auto; border-radius: 7px; background: #f0efff; color: #7869d0; display: grid; place-items: center; font-size: 13px; }

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Agenda{% endblock %}
+{% block breadcrumb %}Agenda{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><span class="eyebrow">ORGANIZACIÓN PERSONAL</span><h1>Agenda</h1><p>Solo ves tus citas, vencimientos y tareas asignadas.</p></div>
+  <div class="button-row"><a class="button button-secondary" href="{% url 'agenda:task_create' %}">＋ Nueva tarea</a><a class="button button-primary" href="{% url 'agenda:event_create' %}">＋ Nuevo evento</a></div>
+</div>
+<div class="upload-warning agenda-warning"><span>ⓘ</span><p>Los vencimientos se introducen manualmente. Esta demo no calcula plazos procesales ni garantiza avisos.</p></div>
+<div class="calendar-toolbar">
+  <div class="button-row">
+    <a class="button button-secondary button-small" href="?view={{ mode }}&date={{ previous|date:'Y-m-d' }}" aria-label="Período anterior">← Anterior</a>
+    <a class="button button-secondary button-small" href="?view={{ mode }}&date={{ today|date:'Y-m-d' }}">Hoy</a>
+    <a class="button button-secondary button-small" href="?view={{ mode }}&date={{ following|date:'Y-m-d' }}" aria-label="Período siguiente">Siguiente →</a>
+  </div>
+  <strong>{{ selected|date:"d/m/Y" }}</strong>
+  <nav class="button-row" aria-label="Vista de la agenda">
+    <a class="button button-secondary button-small {% if mode == 'day' %}calendar-active{% endif %}" href="?view=day&date={{ selected|date:'Y-m-d' }}">Día</a>
+    <a class="button button-secondary button-small {% if mode == 'week' %}calendar-active{% endif %}" href="?view=week&date={{ selected|date:'Y-m-d' }}">Semana</a>
+    <a class="button button-secondary button-small {% if mode == 'month' %}calendar-active{% endif %}" href="?view=month&date={{ selected|date:'Y-m-d' }}">Mes</a>
+  </nav>
+</div>
+<div class="panel calendar-grid {% if mode == 'day' %}calendar-single{% endif %}">
+  {% for blank in leading_blanks %}<div class="calendar-blank" aria-hidden="true"></div>{% endfor %}
+  {% for day, entries in days %}
+    <section class="calendar-day {% if day == today %}calendar-today{% endif %}">
+      <h2>{{ day|date:"d/m/Y" }}</h2>
+      {% for entry in entries %}
+        {% if entry.type == "task" %}
+          <a class="calendar-entry" href="{% url 'agenda:task_detail' entry.object.pk %}">Tarea · {{ entry.object.title }} <small>{{ entry.object.get_status_display }}</small></a>
+        {% else %}
+          <a class="calendar-entry" href="{% url 'agenda:event_detail' entry.object.pk %}">{{ entry.object.starts_at|date:"H:i" }} · {{ entry.object.get_kind_display }} · {{ entry.object.title }} <small>{{ entry.object.get_status_display }}</small></a>
+        {% endif %}
+      {% empty %}<span class="calendar-empty">Sin elementos</span>{% endfor %}
+    </section>
+  {% endfor %}
+</div>
+{% endblock %}

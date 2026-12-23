@@ -1,0 +1,84 @@
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.db import models
+from django.db.models import Q
+
+
+class Task(models.Model):
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pendiente"
+        COMPLETED = "completed", "Completada"
+
+    title = models.CharField("título", max_length=180)
+    description = models.TextField("descripción", blank=True)
+    matter = models.ForeignKey("matters.Matter", on_delete=models.PROTECT, verbose_name="expediente")
+    assignee = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, verbose_name="responsable", related_name="assigned_tasks")
+    due_date = models.DateField("fecha de vencimiento")
+    status = models.CharField("estado", max_length=12, choices=Status.choices, default=Status.PENDING)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="created_tasks")
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="updated_tasks")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["due_date", "title"]
+
+    def __str__(self):
+        return self.title
+
+
+class Event(models.Model):
+    class Kind(models.TextChoices):
+        APPOINTMENT = "appointment", "Cita"
+        DEADLINE = "deadline", "Vencimiento"
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Pendiente"
+        COMPLETED = "completed", "Completado"
+        CANCELLED = "cancelled", "Cancelado"
+
+    title = models.CharField("título", max_length=180)
+    kind = models.CharField("tipo", max_length=12, choices=Kind.choices)
+    description = models.TextField("descripción", blank=True)
+    matter = models.ForeignKey("matters.Matter", on_delete=models.PROTECT, verbose_name="expediente", null=True, blank=True)
+    assignee = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, verbose_name="responsable", related_name="assigned_events")
+    starts_at = models.DateTimeField("fecha y hora")
+    ends_at = models.DateTimeField("fin de la cita", null=True, blank=True)
+    status = models.CharField("estado", max_length=12, choices=Status.choices, default=Status.PENDING)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="created_events")
+    updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="updated_events")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["starts_at", "title"]
+
+    def clean(self):
+        super().clean()
+        if self.kind == self.Kind.DEADLINE and not self.matter_id:
+            raise ValidationError({"matter": "Selecciona un expediente para el vencimiento."})
+        if self.kind == self.Kind.DEADLINE and self.ends_at:
+            raise ValidationError({"ends_at": "Un vencimiento no tiene fecha de fin."})
+        if self.starts_at and self.ends_at and self.ends_at <= self.starts_at:
+            raise ValidationError({"ends_at": "El fin debe ser posterior al inicio."})
+
+    def __str__(self):
+        return self.title
+
+
+class SimulatedNotice(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    task = models.ForeignKey(Task, on_delete=models.CASCADE, null=True, blank=True)
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, null=True, blank=True)
+    local_date = models.DateField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=(Q(task__isnull=False, event__isnull=True) | Q(task__isnull=True, event__isnull=False)),
+                name="notice_exactly_one_item",
+            ),
+            models.UniqueConstraint(fields=["user", "task", "local_date"], name="notice_unique_task_day"),
+            models.UniqueConstraint(fields=["user", "event", "local_date"], name="notice_unique_event_day"),
+        ]

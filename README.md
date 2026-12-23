@@ -13,8 +13,13 @@ La aplicación permite:
 - Crear, editar y buscar expedientes vinculados a un cliente.
 - Subir y buscar documentos asociados a un cliente y, opcionalmente, a un expediente.
 - Descargar documentos después de iniciar sesión.
+- Gestionar tareas, citas y vencimientos manuales asignados a cada usuario, con vistas de agenda de día, semana y mes.
+- Consultar los detalles de cada tarea o evento y acceder a su edición; los expedientes muestran los elementos vinculados asignados al usuario.
+- Ver avisos personales en el panel y registrar avisos externos simulados al entrar.
 
 Se admiten archivos PDF, Word, TXT y EML de hasta 10 MB.
+
+Los avisos incluyen desde hoy hasta siete días naturales después, además de tareas y vencimientos pendientes anteriores. Las citas pasadas no generan avisos. La simulación se registra como máximo una vez por elemento y día al abrir el panel; no se envía ningún mensaje real ni se ejecuta en segundo plano. Los vencimientos deben introducirse y revisarse manualmente: la demo no calcula plazos procesales ni garantiza avisos oportunos.
 
 ## Tecnología y criterios de desarrollo
 

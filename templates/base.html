@@ -29,6 +29,12 @@
           <a href="{% url 'matters:list' %}" aria-label="Expedientes" title="Expedientes" class="{% if request.resolver_match.app_name == 'matters' %}active{% endif %}">
             <span class="nav-icon">▤</span> Expedientes
           </a>
+          <a href="{% url 'agenda:calendar' %}" aria-label="Agenda" title="Agenda" class="{% if request.resolver_match.url_name == 'calendar' or request.resolver_match.url_name == 'event_create' or request.resolver_match.url_name == 'event_detail' or request.resolver_match.url_name == 'event_edit' %}active{% endif %}">
+            <span class="nav-icon">▦</span> Agenda
+          </a>
+          <a href="{% url 'agenda:tasks' %}" aria-label="Tareas" title="Tareas" class="{% if request.resolver_match.url_name == 'tasks' or request.resolver_match.url_name == 'task_create' or request.resolver_match.url_name == 'task_detail' or request.resolver_match.url_name == 'task_edit' %}active{% endif %}">
+            <span class="nav-icon">☑</span> Tareas
+          </a>
           <a href="{% url 'documents:list' %}" aria-label="Documentos" title="Documentos" class="{% if request.resolver_match.app_name == 'documents' %}active{% endif %}">
             <span class="nav-icon">▧</span> Documentos
           </a>

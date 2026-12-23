@@ -3,6 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 
+from agenda.models import Event, Task
 from documents.models import Document
 
 from .forms import MatterForm
@@ -26,10 +27,12 @@ def matter_list(request):
 def matter_detail(request, pk):
     matter = get_object_or_404(Matter.objects.select_related("client"), pk=pk)
     documents = Document.objects.filter(matter=matter).order_by("-uploaded_at")
+    tasks = Task.objects.filter(matter=matter, assignee=request.user)
+    events = Event.objects.filter(matter=matter, assignee=request.user)
     return render(
         request,
         "matters/matter_detail.html",
-        {"matter": matter, "documents": documents},
+        {"matter": matter, "documents": documents, "tasks": tasks, "events": events},
     )
 
 
