@@ -1,21 +1,34 @@
 # LexVeltia · CRM jurídico
 
-Demo de CRM para un despacho de abogados. 
+LexVeltia es una demostración de CRM para un despacho de abogados. Reúne las fichas de clientes, sus expedientes y los documentos asociados en una aplicación web.
 
-> **Solo para pruebas.** Usa únicamente los registros y documentos ficticios incluidos o creados por ti. No introduzcas datos de personas reales ni información confidencial.
+> **Entorno de pruebas:** utiliza únicamente clientes, asuntos y documentos ficticios. No introduzcas datos de personas reales ni información confidencial. La demo no está preparada para producción ni certifica el cumplimiento normativo.
 
-## Funciones
+## Alcance
 
-- Inicio de sesión.
-- Crear, editar y buscar clientes.
-- Crear, editar, buscar y vincular expedientes a clientes.
-- Subir y buscar documentos vinculados a un cliente y, opcionalmente, a un expediente.
-- Descargar documentos únicamente después de iniciar sesión.
-- La interfaz limita las cargas a PDF, Word, TXT y EML de hasta 10 MB.
+La aplicación permite:
 
-## Ejecutar localmente con Docker
+- Acceder con usuario y contraseña.
+- Crear, editar y buscar fichas de clientes.
+- Crear, editar y buscar expedientes vinculados a un cliente.
+- Subir y buscar documentos asociados a un cliente y, opcionalmente, a un expediente.
+- Descargar documentos después de iniciar sesión.
 
-Requisitos: Docker Desktop con Docker Compose.
+Se admiten archivos PDF, Word, TXT y EML de hasta 10 MB.
+
+## Tecnología y criterios de desarrollo
+
+El proyecto utiliza Python y Django, PostgreSQL, plantillas HTML, CSS propio y HTMX. Para la ejecución local también puede utilizarse SQLite. HTMX se sirve desde `static/vendor/`, junto con su licencia, sin depender de un CDN externo.
+
+Se prioriza el uso de tecnología libre. Las herramientas de desarrollo y de IA pueden elegirse según las necesidades del proyecto. No es necesario contratar servicios de pago: si una función depende de ellos, puede simularse, indicándolo claramente.
+
+Para cualquier servicio externo, utiliza tus propias claves y nunca las incluyas en el repositorio. Las credenciales de demostración que aparecen a continuación son públicas y no deben reutilizarse en otros servicios.
+
+## Ejecución local
+
+### Con Docker Compose
+
+Requisito: Docker Desktop con Docker Compose.
 
 Desde PowerShell, en la carpeta del proyecto:
 
@@ -25,22 +38,15 @@ docker compose up --build
 
 La primera ejecución prepara PostgreSQL, aplica las migraciones y crea los registros ficticios. Abre <http://localhost:8000>.
 
-Credenciales locales de demostración:
-
-- Usuario: `demo`
-- Contraseña: `demo-abogados-2026`
-
-El usuario y contraseña son públicos y están pensados únicamente para datos ficticios. No reutilices esa contraseña en ningún otro servicio.
-
 Para detener los servicios, pulsa `Ctrl+C` y ejecuta:
 
 ```powershell
 docker compose down
 ```
 
-## Ejecutar Django directamente
+### Con Python
 
-Python 3.10 o posterior:
+Requisito: Python 3.10 o posterior.
 
 ```powershell
 python -m venv .venv
@@ -51,26 +57,42 @@ python manage.py seed_demo
 python manage.py runserver
 ```
 
-Sin `DATABASE_URL`, Django usa SQLite local. Para PostgreSQL, copia `.env.example` a `.env` y configura las variables en tu sesión o entorno; nunca subas secretos al repositorio.
+Sin `DATABASE_URL`, Django utiliza SQLite local. Para usar PostgreSQL, toma `.env.example` como referencia y configura las variables en tu sesión o entorno; la aplicación no carga automáticamente el archivo `.env`.
 
-## Vista previa gratuita en Render
+### Acceso de demostración
 
-`render.yaml` define el servicio web Django y un Postgres gratuito en Frankfurt. Para desplegarlo, conecta el repositorio a Render mediante un Blueprint y aplica la configuración. La guía oficial de Render para Django usa WhiteNoise para los archivos estáticos.
+- Usuario: `demo`
+- Contraseña: `demo-abogados-2026`
+
+Esta cuenta está destinada exclusivamente a probar la aplicación con datos ficticios.
+
+## Vista previa en Render
+
+La demo está disponible en <https://crm-abogados-demo.onrender.com/>. El archivo `render.yaml` define el servicio web Django y una base de datos PostgreSQL gratuitos en Frankfurt. Para desplegar otra instancia, conecta el repositorio a Render mediante un Blueprint y aplica la configuración. WhiteNoise sirve los archivos estáticos.
 
 La vista previa es pública y **descartable**:
 
+- La cuenta de demostración es pública y cualquier persona puede acceder a ella.
 - El servicio web gratuito se duerme tras 15 minutos sin tráfico y puede tardar cerca de un minuto en volver.
-- Los archivos subidos se guardan en el sistema efímero del servicio y pueden perderse al dormir, reiniciar o desplegar. La ficha del documento en Postgres podría seguir visible aunque el archivo ya no exista.
-- El Postgres gratuito está limitado a 1 GB, expira a los 30 días y no tiene copias de seguridad.
-- No subas datos reales, documentos confidenciales ni secretos. La demo no es un servicio de producción ni certifica cumplimiento normativo.
+- Los archivos subidos se guardan en el sistema efímero del servicio y pueden perderse al dormir, reiniciar o desplegar. La ficha del documento en PostgreSQL podría seguir visible aunque el archivo ya no exista.
+- El PostgreSQL gratuito está limitado a 1 GB, expira a los 30 días y no tiene copias de seguridad.
 
-En Render también se muestra el acceso ficticio `demo` / `demo-abogados-2026`. Al ser público, cualquiera puede acceder a la cuenta de demostración.
-
-HTMX se sirve desde `static/vendor/` para que las búsquedas dinámicas no dependan de un CDN externo. Su licencia se incluye junto al archivo.
+Consulta la [documentación de Render sobre sus servicios gratuitos](https://render.com/docs/free) para conocer los límites vigentes.
 
 ## Comprobaciones
+
+Con el entorno de Python preparado, ejecuta:
 
 ```powershell
 python manage.py check
 python manage.py test
 ```
+
+## Referencia funcional
+
+El proyecto toma como referencia pública [Despachator](https://despachator.com/), en particular su organización de clientes, expedientes y documentos:
+
+- [Funcionalidades de Despachator](https://despachator.com/funcionalidades)
+- [Guías y vídeos de ayuda](https://despachator.com/ayuda)
+
+No es necesaria una cuenta de Despachator para consultar estos materiales públicos.
