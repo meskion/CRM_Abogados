@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     "matters",
     "documents",
     "agenda",
+    "budgets",
 ]
 
 MIDDLEWARE = [

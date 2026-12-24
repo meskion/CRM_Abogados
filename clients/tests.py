@@ -171,6 +171,7 @@ class CrmWorkflowTests(TestCase):
         response = self.client.get(reverse("documents:download", args=[document.pk]))
         self.assertEqual(response.status_code, 200)
         self.assertIn("attachment", response["Content-Disposition"])
+        response.close()
 
         self.client.logout()
         response = self.client.get(reverse("documents:download", args=[document.pk]))

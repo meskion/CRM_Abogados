@@ -17,10 +17,13 @@ La aplicación permite:
 - Gestionar tareas, citas y vencimientos manuales asignados a cada usuario, con vistas de agenda de día, semana y mes.
 - Consultar los detalles de cada tarea o evento y acceder a su edición; los expedientes muestran los elementos vinculados asignados al usuario.
 - Ver avisos personales en el panel y registrar avisos externos simulados al entrar.
+- Crear y editar presupuestos ficticios compartidos, vinculados a un cliente y opcionalmente a un expediente, con conceptos, IVA y vista para imprimir.
 
 Se admiten archivos PDF, Word, TXT y EML de hasta 10 MB.
 
 Los avisos incluyen desde hoy hasta siete días naturales después, además de tareas y vencimientos pendientes anteriores. Las citas pasadas no generan avisos. La simulación se registra como máximo una vez por elemento y día al abrir el panel; no se envía ningún mensaje real ni se ejecuta en segundo plano. Los vencimientos deben introducirse y revisarse manualmente: la demo no calcula plazos procesales ni garantiza avisos oportunos.
+
+Los presupuestos se numeran automáticamente y permiten hasta 50 conceptos. Cada importe de línea se redondea a céntimos antes de sumar; el IVA se calcula sobre el subtotal y se redondea igualmente a céntimos. El IVA inicial es del 21 % y puede modificarse. Los estados (borrador, enviado, aceptado y rechazado) se cambian manualmente y no impiden la edición ni envían nada. La vista de impresión utiliza el navegador; no se genera PDF en el servidor. Son presupuestos ficticios, no facturas ni garantía de cumplimiento fiscal. Para mantener la asociación, no se puede cambiar el cliente de un expediente con presupuestos vinculados.
 
 ## Tecnología y criterios de desarrollo
 

@@ -1,0 +1,17 @@
+<dl class="detail-list">
+  <div><dt>Cliente</dt><dd>{{ budget.client.full_name }}</dd></div>
+  <div><dt>Expediente</dt><dd>{% if budget.matter %}{{ budget.matter.reference }} · {{ budget.matter.title }}{% else %}Sin expediente{% endif %}</dd></div>
+  <div><dt>Fecha</dt><dd>{{ budget.date|date:"d/m/Y" }}</dd></div>
+  <div><dt>Estado</dt><dd>{{ budget.get_status_display }}</dd></div>
+</dl>
+<div class="table-wrap budget-lines"><table>
+  <thead><tr><th>CONCEPTO</th><th>CANTIDAD</th><th>PRECIO UNITARIO</th><th>IMPORTE</th></tr></thead>
+  <tbody>{% for line in budget.lines.all %}<tr><td>{{ line.description }}</td><td>{{ line.quantity|floatformat:2 }}</td><td>{{ line.unit_price|floatformat:2 }} €</td><td>{{ line.amount|floatformat:2 }} €</td></tr>{% endfor %}</tbody>
+</table></div>
+<dl class="detail-list budget-totals">
+  <div><dt>Subtotal</dt><dd>{{ budget.subtotal|floatformat:2 }} €</dd></div>
+  <div><dt>IVA ({{ budget.vat_rate|floatformat:2 }} %)</dt><dd>{{ budget.vat_amount|floatformat:2 }} €</dd></div>
+  <div><dt>Total</dt><dd><strong>{{ budget.total|floatformat:2 }} €</strong></dd></div>
+</dl>
+{% if budget.notes %}<div class="budget-notes"><strong>Observaciones</strong><p>{{ budget.notes|linebreaksbr }}</p></div>{% endif %}
+<p class="budget-disclaimer">Presupuesto ficticio de demostración. No es una factura ni acredita cumplimiento fiscal.</p>

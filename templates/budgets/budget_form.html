@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{% if budget %}Editar presupuesto{% else %}Nuevo presupuesto{% endif %}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'budgets:list' %}">Presupuestos</a> <span>/</span> {% if budget %}Editar{% else %}Nuevo{% endif %}{% endblock %}
+{% block content %}
+<div class="back-link"><a href="{% if budget %}{% url 'budgets:detail' budget.pk %}{% else %}{% url 'budgets:list' %}{% endif %}">← Volver</a></div>
+<div class="form-page-heading"><span class="eyebrow">PRESUPUESTOS</span><h1>{% if budget %}Editar {{ budget.reference }}{% else %}Nuevo presupuesto{% endif %}</h1><p>El expediente, si se indica, debe pertenecer al cliente seleccionado.</p></div>
+<form method="post" class="panel editor-form" id="budget-form">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="form-alert" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="form-grid">
+    {% for field in form %}
+      <div class="field {% if field.name == 'notes' %}field-full{% endif %}">
+        <label for="{{ field.id_for_label }}">{{ field.label|capfirst }}{% if field.field.required %}<span class="required-mark"> *</span>{% endif %}</label>
+        {{ field }}
+        {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+      </div>
+    {% endfor %}
+  </div>
+  <div class="section-heading section-heading-spaced"><div><h2>Conceptos</h2><p class="field-help">Añade al menos un concepto. Usa un punto para los decimales.</p></div></div>
+  {{ formset.management_form }}
+  {% if formset.non_form_errors %}<div class="form-alert" role="alert">{{ formset.non_form_errors }}</div>{% endif %}
+  <div id="budget-lines">{% for line in formset %}{% include "budgets/_line_form.html" %}{% endfor %}</div>
+  <template id="empty-budget-line">{% include "budgets/_line_form.html" with line=formset.empty_form %}</template>
+  <button class="button button-secondary button-small" id="add-budget-line" type="button" hidden>＋ Añadir concepto</button>
+  <div class="form-actions"><a class="button button-text" href="{% if budget %}{% url 'budgets:detail' budget.pk %}{% else %}{% url 'budgets:list' %}{% endif %}">Cancelar</a><button class="button button-primary" type="submit">Guardar presupuesto</button></div>
+</form>
+{% endblock %}
+{% block extra_scripts %}<script defer src="{% static 'js/budget_form.js' %}"></script>{% endblock %}

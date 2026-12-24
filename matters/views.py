@@ -1,9 +1,11 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 
 from agenda.models import Event, Task
+from budgets.models import Budget
 from documents.models import Document
 
 from .forms import MatterForm
@@ -32,7 +34,8 @@ def matter_detail(request, pk):
     return render(
         request,
         "matters/matter_detail.html",
-        {"matter": matter, "documents": documents, "tasks": tasks, "events": events},
+        {"matter": matter, "documents": documents, "tasks": tasks, "events": events,
+         "budgets": Budget.objects.filter(matter=matter)},
     )
 
 
@@ -55,14 +58,19 @@ def matter_create(request):
 
 @login_required
 def matter_update(request, pk):
-    matter = get_object_or_404(Matter, pk=pk)
-    form = MatterForm(request.POST or None, instance=matter)
-    if request.method == "POST" and form.is_valid():
-        matter = form.save(commit=False)
-        matter.updated_by = request.user
-        matter.save()
-        messages.success(request, "El expediente se ha actualizado.")
-        return redirect("matters:detail", pk=matter.pk)
+    if request.method == "POST":
+        with transaction.atomic():
+            matter = get_object_or_404(Matter.objects.select_for_update(), pk=pk)
+            form = MatterForm(request.POST, instance=matter)
+            if form.is_valid():
+                matter = form.save(commit=False)
+                matter.updated_by = request.user
+                matter.save()
+                messages.success(request, "El expediente se ha actualizado.")
+                return redirect("matters:detail", pk=matter.pk)
+    else:
+        matter = get_object_or_404(Matter, pk=pk)
+        form = MatterForm(instance=matter)
     return render(
         request,
         "matters/matter_form.html",

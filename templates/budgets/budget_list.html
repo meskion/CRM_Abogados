@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Presupuestos{% endblock %}
+{% block breadcrumb %}Presupuestos{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><span class="eyebrow">GESTIÓN DEL DESPACHO</span><h1>Presupuestos</h1><p>Presupuestos ficticios compartidos por todos los usuarios.</p></div>
+  <a class="button button-primary" href="{% url 'budgets:create' %}">＋ Nuevo presupuesto</a>
+</div>
+<div class="panel">
+  {% if budgets %}
+    <div class="table-wrap"><table>
+      <thead><tr><th>NÚMERO</th><th>CLIENTE</th><th>EXPEDIENTE</th><th>FECHA</th><th>ESTADO</th><th></th></tr></thead>
+      <tbody>{% for budget in budgets %}<tr>
+        <td><a class="table-primary" href="{% url 'budgets:detail' budget.pk %}">{{ budget.reference }}</a></td>
+        <td>{{ budget.client.full_name }}</td>
+        <td>{% if budget.matter %}{{ budget.matter.reference }}{% else %}—{% endif %}</td>
+        <td>{{ budget.date|date:"d/m/Y" }}</td><td>{{ budget.get_status_display }}</td>
+        <td><a class="row-arrow" href="{% url 'budgets:detail' budget.pk %}" aria-label="Ver presupuesto {{ budget.reference }}">→</a></td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  {% else %}<div class="empty-state"><strong>Aún no hay presupuestos</strong><p>Crea un presupuesto ficticio para empezar.</p><a class="button button-primary" href="{% url 'budgets:create' %}">Nuevo presupuesto</a></div>{% endif %}
+</div>
+{% endblock %}

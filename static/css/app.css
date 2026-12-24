@@ -177,6 +177,23 @@ tbody tr:hover { background: #fcfcfe; }
 .detail-notes dd { margin-top: 7px; line-height: 1.6; }
 .compact-list { display: grid; }
 .matter-agenda-list { padding: 0 18px; }
+.budget-lines { margin-top: 20px; }
+.budget-totals { max-width: 340px; margin: 15px 0 0 auto; }
+.budget-notes { margin-top: 20px; color: #536071; font-size: 11px; }
+.budget-notes p { margin-top: 8px; line-height: 1.5; }
+.budget-disclaimer { margin: 20px 0 0; color: #788494; font-size: 10px; }
+.budget-line { margin-bottom: 15px; padding: 16px; border: 1px solid #e8ebf0; border-radius: 6px; }
+.budget-delete { flex-direction: row; align-items: center; }
+.field.budget-delete input { width: auto; min-height: auto; }
+.budget-print { background: white; }
+.budget-print-actions, .budget-print-content { max-width: 850px; margin: 25px auto; padding: 0 20px; }
+.budget-print-actions { display: flex; justify-content: space-between; gap: 10px; }
+@media print {
+  .budget-print-actions { display: none; }
+  .budget-print-content { margin: 0; padding: 0; }
+  .budget-print .table-wrap { overflow: visible; }
+  .budget-print td { overflow-wrap: anywhere; }
+}
 .compact-row { min-height: 56px; padding: 10px 0; border-bottom: 1px solid #f0f1f4; display: flex; align-items: center; gap: 10px; }
 .compact-row:last-child { border-bottom: 0; }
 .compact-symbol { width: 28px; height: 28px; flex: 0 0 auto; border-radius: 7px; background: #f0efff; color: #7869d0; display: grid; place-items: center; font-size: 13px; }

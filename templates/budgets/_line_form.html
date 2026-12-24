@@ -1,0 +1,11 @@
+<div class="budget-line form-grid">
+  {% for hidden in line.hidden_fields %}{{ hidden }}{% for error in hidden.errors %}<div class="form-alert field-full">{{ error }}</div>{% endfor %}{% endfor %}
+  {% if line.non_field_errors %}<div class="form-alert field-full">{{ line.non_field_errors }}</div>{% endif %}
+  {% for field in line.visible_fields %}
+    <div class="field {% if field.name == 'description' %}field-full{% endif %} {% if field.name == 'DELETE' %}budget-delete field-full{% endif %}">
+      <label for="{{ field.id_for_label }}">{{ field.label|capfirst }}</label>
+      {{ field }}
+      {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+    </div>
+  {% endfor %}
+</div>

@@ -1,0 +1,17 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ budget.reference }} · LexVeltia</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body class="budget-print">
+  <div class="budget-print-actions"><a class="button button-secondary" href="{% url 'budgets:detail' budget.pk %}">← Volver al presupuesto</a><button class="button button-primary" type="button" onclick="window.print()">Imprimir</button></div>
+  <main class="budget-print-content">
+    <span class="eyebrow">LEXVELTIA · DEMOSTRACIÓN</span><h1>Presupuesto {{ budget.reference }}</h1>
+    {% include "budgets/_budget_content.html" %}
+  </main>
+</body>
+</html>

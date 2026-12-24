@@ -16,3 +16,9 @@ class MatterForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["client"].queryset = Client.objects.order_by("full_name")
+
+    def clean_client(self):
+        client = self.cleaned_data["client"]
+        if self.instance.pk and self.instance.client_id != client.pk and self.instance.budgets.exists():
+            raise forms.ValidationError("No se puede cambiar el cliente de un expediente con presupuestos vinculados.")
+        return client
