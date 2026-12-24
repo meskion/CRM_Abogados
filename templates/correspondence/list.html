@@ -4,7 +4,7 @@
 {% block content %}
 <div class="page-heading"><div><span class="eyebrow">COMUNICACIONES</span><h1>Correos</h1><p>Solo mensajes ficticios. La aceptación del proveedor no garantiza la entrega.</p></div><a class="button button-primary" href="{% url 'correspondence:compose' %}">Escribir correo</a></div>
 <div class="panel"><div class="compact-list">
-  {% for email in emails %}<a class="compact-row" href="{% url 'correspondence:detail' email.pk %}"><span class="compact-symbol">✉</span><span class="compact-copy"><strong>{{ email.subject }}</strong><small>{{ email.get_direction_display }} · {% if email.direction == 'inbound' %}{{ email.sender }}{% else %}{{ email.recipient }}{% endif %} · {{ email.received_at|date:"d/m/Y H:i" }}</small></span><span class="row-arrow">→</span></a>
+  {% for email in emails %}<a class="compact-row email-row" href="{% url 'correspondence:detail' email.pk %}"><span class="compact-symbol">✉</span><span class="compact-copy"><strong>{{ email.subject }}</strong><small>{{ email.get_direction_display }} · {% if email.direction == 'inbound' %}{{ email.sender }}{% else %}{{ email.recipient }}{% endif %} · {{ email.received_at|date:"d/m/Y H:i" }}</small></span><span class="row-arrow">→</span></a>
   {% empty %}<div class="empty-inline">Todavía no hay correos.</div>{% endfor %}
 </div></div>
 {% endblock %}

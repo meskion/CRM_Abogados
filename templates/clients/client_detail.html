@@ -7,16 +7,7 @@
   <div class="identity-heading"><span class="avatar avatar-large">{{ client.full_name|first|upper }}</span><div><span class="eyebrow">FICHA DE CLIENTE</span><h1>{{ client.full_name }}</h1><span class="status status-{{ client.status }}">{{ client.get_status_display }}</span></div></div>
   <div class="button-row"><a class="button button-secondary" href="{% url 'correspondence:compose' %}?client={{ client.pk }}">Escribir correo</a><a class="button button-secondary" href="{% url 'matters:create' %}?client={{ client.pk }}">＋ Nuevo expediente</a><a class="button button-primary" href="{% url 'clients:edit' client.pk %}">Editar ficha</a></div>
 </div>
-<div class="section-heading section-heading-spaced"><div><span class="eyebrow">PORTAL DEL CLIENTE</span><h2>Acceso de demostración</h2></div></div>
-<div class="panel detail-card">
-  <p>El cliente podrá consultar únicamente la referencia, el título y el estado de sus expedientes. No verá documentos ni notas internas.</p>
-  {% if client.portal_account %}<p>Cuenta: {{ client.portal_account.email }}{% if not client.portal_account.user.is_active %} · Desactivada{% elif client.portal_account.user.has_usable_password %} · Activada{% else %} · Pendiente de activación{% endif %}</p>{% endif %}
-  <form method="post" action="{% url 'portal:invite' client.pk %}">{% csrf_token %}<button class="button button-secondary" type="submit">Enviar invitación al correo del cliente</button></form>
-  {% if user.is_staff and client.portal_account %}
-  <form method="post" action="{% url 'portal:toggle_access' client.pk %}">{% csrf_token %}<button class="button button-secondary" type="submit">{% if client.portal_account.user.is_active %}Desactivar acceso{% else %}Reactivar acceso{% endif %}</button></form>
-  <p class="muted">Al desactivar se anulan la contraseña y los enlaces anteriores. Para volver a entrar será necesaria otra invitación.</p>
-  {% endif %}
-</div>
+
 <div class="detail-grid">
   <section class="panel detail-card">
     <div class="card-heading"><div><span class="eyebrow">INFORMACIÓN</span><h2>Datos de contacto</h2></div><span class="subtle-icon">◉</span></div>
@@ -59,6 +50,16 @@
     </div>
   {% else %}
     <div class="empty-inline"><span>Este cliente todavía no tiene documentos.</span><a href="{% url 'documents:upload' %}?client={{ client.pk }}">Subir documento →</a></div>
+  {% endif %}
+</div>
+<div class="section-heading section-heading-spaced"><div><span class="eyebrow">PORTAL DEL CLIENTE</span><h2>Acceso de demostración</h2></div></div>
+<div class="panel detail-card">
+  <p>El cliente podrá consultar únicamente la referencia, el título y el estado de sus expedientes. No verá documentos ni notas internas.</p>
+  {% if client.portal_account %}<p>Cuenta: {{ client.portal_account.email }}{% if not client.portal_account.user.is_active %} · Desactivada{% elif client.portal_account.user.has_usable_password %} · Activada{% else %} · Pendiente de activación{% endif %}</p>{% endif %}
+  <form method="post" action="{% url 'portal:invite' client.pk %}">{% csrf_token %}<button class="button button-secondary" type="submit">Enviar invitación al correo del cliente</button></form>
+  {% if user.is_staff and client.portal_account %}
+  <form method="post" action="{% url 'portal:toggle_access' client.pk %}">{% csrf_token %}<button class="button button-secondary" type="submit">{% if client.portal_account.user.is_active %}Desactivar acceso{% else %}Reactivar acceso{% endif %}</button></form>
+  <p class="muted">Al desactivar se anulan la contraseña y los enlaces anteriores. Para volver a entrar será necesaria otra invitación.</p>
   {% endif %}
 </div>
 {% endblock %}
