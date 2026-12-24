@@ -14,7 +14,7 @@ def alerts_for_user(user, today=None, now=None):
     today = today or timezone.localdate(now)
     last_day = today + timedelta(days=ALERT_DAYS)
     tasks = Task.objects.filter(
-        assignee=user, status=Task.Status.PENDING, due_date__lte=last_day
+        assignee=user, status__in=[Task.Status.PENDING, Task.Status.IN_PROGRESS], due_date__lte=last_day
     ).select_related("matter")
     events = Event.objects.filter(
         assignee=user, status=Event.Status.PENDING, starts_at__date__lte=last_day

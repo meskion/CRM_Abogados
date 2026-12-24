@@ -13,7 +13,7 @@ class AssigneeFormMixin:
 class TaskForm(AssigneeFormMixin, forms.ModelForm):
     class Meta:
         model = Task
-        fields = ["title", "matter", "assignee", "due_date", "status", "description"]
+        fields = ["title", "matter", "assignee", "due_date", "status", "priority", "description"]
         widgets = {
             "due_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
             "description": forms.Textarea(attrs={"rows": 4}),

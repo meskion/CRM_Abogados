@@ -1,9 +1,12 @@
 from datetime import date, timedelta
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db.models import Case, IntegerField, Value, When
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
@@ -51,14 +54,65 @@ def calendar_view(request):
 
 @login_required
 def task_list(request):
-    tasks = Task.objects.filter(assignee=request.user).select_related("matter")
-    return render(request, "agenda/task_list.html", {"tasks": tasks})
+    scope = request.GET.get("scope", "mine")
+    status_filter = request.GET.get("status", "all")
+    if scope not in ("mine", "office") or status_filter not in ("all", *Task.Status.values):
+        raise Http404("Filtro de tareas no válido.")
+    tasks = Task.objects.select_related("matter", "assignee")
+    if scope == "mine":
+        tasks = tasks.filter(assignee=request.user)
+    if status_filter != "all":
+        tasks = tasks.filter(status=status_filter)
+    tasks = tasks.order_by(
+        Case(
+            When(priority=Task.Priority.URGENT, then=Value(0)),
+            When(priority=Task.Priority.HIGH, then=Value(1)),
+            When(priority=Task.Priority.MEDIUM, then=Value(2)),
+            When(priority=Task.Priority.LOW, then=Value(3)),
+            default=Value(4), output_field=IntegerField(),
+        ),
+        "due_date", "title", "pk",
+    )
+    columns = [
+        {"value": value, "label": label, "tasks": []}
+        for value, label in Task.Status.choices if status_filter in ("all", value)
+    ]
+    by_status = {column["value"]: column["tasks"] for column in columns}
+    for task in tasks:
+        by_status[task.status].append(task)
+    return render(request, "agenda/task_list.html", {
+        "columns": columns, "scope": scope, "status_filter": status_filter,
+        "statuses": Task.Status.choices,
+    })
 
 
 @login_required
 def task_detail(request, pk):
-    task = get_object_or_404(Task.objects.select_related("matter", "assignee"), pk=pk, assignee=request.user)
-    return render(request, "agenda/detail.html", {"task": task})
+    task = get_object_or_404(Task.objects.select_related("matter", "assignee"), pk=pk)
+    scope = request.GET.get("scope", "mine")
+    status_filter = request.GET.get("status", "all")
+    if scope not in ("mine", "office") or status_filter not in ("all", *Task.Status.values):
+        raise Http404("Filtro de tareas no válido.")
+    return render(request, "agenda/detail.html", {"task": task, "scope": scope, "status_filter": status_filter})
+
+
+@login_required
+@require_POST
+def task_status(request, pk):
+    status = request.POST.get("status", "")
+    if status not in Task.Status.values:
+        raise Http404("Estado de tarea no válido.")
+    scope = request.POST.get("scope", "mine")
+    status_filter = request.POST.get("status_filter", "all")
+    if scope not in ("mine", "office") or status_filter not in ("all", *Task.Status.values):
+        raise Http404("Filtro de tareas no válido.")
+    updated = Task.objects.filter(pk=pk, assignee=request.user).update(
+        status=status, updated_by=request.user, updated_at=timezone.now()
+    )
+    if not updated:
+        raise Http404("Tarea no encontrada.")
+    messages.success(request, "El estado de la tarea se ha actualizado.")
+    return redirect(f"{reverse('agenda:tasks')}?{urlencode({'scope': scope, 'status': status_filter})}")
 
 
 @login_required

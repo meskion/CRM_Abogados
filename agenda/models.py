@@ -7,7 +7,14 @@ from django.db.models import Q
 class Task(models.Model):
     class Status(models.TextChoices):
         PENDING = "pending", "Pendiente"
+        IN_PROGRESS = "in_progress", "En curso"
         COMPLETED = "completed", "Completada"
+
+    class Priority(models.TextChoices):
+        LOW = "low", "Baja"
+        MEDIUM = "medium", "Media"
+        HIGH = "high", "Alta"
+        URGENT = "urgent", "Urgente"
 
     title = models.CharField("título", max_length=180)
     description = models.TextField("descripción", blank=True)
@@ -15,6 +22,7 @@ class Task(models.Model):
     assignee = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, verbose_name="responsable", related_name="assigned_tasks")
     due_date = models.DateField("fecha de vencimiento")
     status = models.CharField("estado", max_length=12, choices=Status.choices, default=Status.PENDING)
+    priority = models.CharField("prioridad", max_length=8, choices=Priority.choices, default=Priority.MEDIUM)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="created_tasks")
     updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="updated_tasks")
     created_at = models.DateTimeField(auto_now_add=True)

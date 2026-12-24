@@ -44,27 +44,28 @@ class AgendaTests(TestCase):
     def test_create_and_update_assigned_task(self):
         response = self.client.post(reverse("agenda:task_create"), {
             "title": "Preparar escrito", "matter": self.matter.pk, "assignee": self.user.pk,
-            "due_date": "2026-12-30", "status": Task.Status.PENDING, "description": "",
+            "due_date": "2026-12-30", "status": Task.Status.PENDING, "priority": Task.Priority.HIGH, "description": "",
         })
         self.assertRedirects(response, reverse("agenda:tasks"))
         task = Task.objects.get(title="Preparar escrito")
         self.assertEqual(task.created_by, self.user)
+        self.assertEqual(task.priority, Task.Priority.HIGH)
         response = self.client.post(reverse("agenda:task_edit", args=[task.pk]), {
             "title": task.title, "matter": self.matter.pk, "assignee": self.user.pk,
-            "due_date": "2026-12-30", "status": Task.Status.COMPLETED, "description": "",
+            "due_date": "2026-12-30", "status": Task.Status.COMPLETED, "priority": Task.Priority.URGENT, "description": "",
         })
         self.assertRedirects(response, reverse("agenda:tasks"))
         task.refresh_from_db()
         self.assertEqual(task.status, Task.Status.COMPLETED)
+        self.assertEqual(task.priority, Task.Priority.URGENT)
 
-    def test_unassigned_user_cannot_view_or_modify_items(self):
+    def test_unassigned_user_can_view_tasks_but_not_modify_them_or_access_events(self):
         task = self.task("Tarea ajena", 0, self.other)
         event = self.event("Cita ajena", 0, Event.Kind.APPOINTMENT, self.other)
-        for url in [
-            reverse("agenda:task_detail", args=[task.pk]),
-            reverse("agenda:event_detail", args=[event.pk]),
-        ]:
-            self.assertEqual(self.client.get(url).status_code, 404)
+        response = self.client.get(reverse("agenda:task_detail", args=[task.pk]))
+        self.assertContains(response, task.title)
+        self.assertNotContains(response, reverse("agenda:task_edit", args=[task.pk]))
+        self.assertEqual(self.client.get(reverse("agenda:event_detail", args=[event.pk])).status_code, 404)
         for url in [
             reverse("agenda:task_edit", args=[task.pk]),
             reverse("agenda:event_edit", args=[event.pk]),
@@ -75,6 +76,85 @@ class AgendaTests(TestCase):
         self.assertNotContains(self.client.get(reverse("agenda:calendar"), {"date": self.today.isoformat()}), event.title)
         self.assertNotContains(self.client.get(reverse("dashboard")), task.title)
         self.assertNotContains(self.client.get(reverse("dashboard")), event.title)
+
+    def test_kanban_scopes_filters_and_priority_order(self):
+        urgent_later = self.task("Urgente posterior", 2)
+        urgent_later.priority = Task.Priority.URGENT
+        urgent_later.save()
+        urgent_earlier = self.task("Urgente anterior", 1)
+        urgent_earlier.priority = Task.Priority.URGENT
+        urgent_earlier.save()
+        high = self.task("Alta", 0)
+        high.priority = Task.Priority.HIGH
+        high.save()
+        low = self.task("Baja", 0)
+        low.priority = Task.Priority.LOW
+        low.save()
+        underway = self.task("Trabajo iniciado", 0, status=Task.Status.IN_PROGRESS)
+        completed = self.task("Trabajo terminado", 0, status=Task.Status.COMPLETED)
+        other = self.task("Tarea de compañera", 0, self.other)
+        response = self.client.get(reverse("agenda:tasks"))
+        columns = response.context["columns"]
+        self.assertEqual([column["value"] for column in columns], list(Task.Status.values))
+        self.assertEqual(columns[0]["tasks"], [urgent_earlier, urgent_later, high, low])
+        self.assertEqual(columns[1]["tasks"], [underway])
+        self.assertEqual(columns[2]["tasks"], [completed])
+        self.assertContains(response, "Urgente")
+        self.assertContains(response, "23/12/2026")
+        self.assertContains(response, self.user.username)
+        self.assertNotContains(response, other.title)
+
+        response = self.client.get(reverse("agenda:tasks"), {"scope": "office", "status": Task.Status.PENDING})
+        self.assertContains(response, other.title)
+        self.assertContains(response, self.other.username)
+        self.assertEqual(len(response.context["columns"]), 1)
+        self.assertEqual(response.context["columns"][0]["tasks"], [urgent_earlier, urgent_later, high, other, low])
+        self.assertContains(response, reverse("agenda:task_detail", args=[other.pk]))
+        self.assertNotContains(response, reverse("agenda:task_status", args=[other.pk]))
+        self.assertNotContains(response, underway.title)
+        self.assertNotContains(response, completed.title)
+        self.assertContains(response, 'scope=mine&amp;status=pending')
+        response = self.client.get(reverse("agenda:task_detail", args=[other.pk]), {"scope": "office", "status": "pending"})
+        self.assertContains(response, '?scope=office&amp;status=pending')
+        for invalid in [{"scope": "unknown"}, {"status": "unknown"}]:
+            self.assertEqual(self.client.get(reverse("agenda:tasks"), invalid).status_code, 404)
+
+    def test_change_task_status_requires_owner_post_csrf_and_valid_choices(self):
+        task = self.task("Tarea propia", 0)
+        other_task = self.task("Tarea ajena", 0, self.other)
+        url = reverse("agenda:task_status", args=[task.pk])
+        self.assertEqual(self.client.get(url).status_code, 405)
+        csrf_client = HttpClient(enforce_csrf_checks=True)
+        csrf_client.force_login(self.user)
+        self.assertEqual(csrf_client.post(url, {"status": Task.Status.IN_PROGRESS}).status_code, 403)
+        self.assertEqual(self.client.post(reverse("agenda:task_status", args=[other_task.pk]), {"status": Task.Status.COMPLETED}).status_code, 404)
+        self.assertEqual(self.client.post(url, {"status": "invalid"}).status_code, 404)
+        self.assertEqual(self.client.post(url, {"status": Task.Status.COMPLETED, "scope": "invalid"}).status_code, 404)
+        response = self.client.post(url, {
+            "status": Task.Status.IN_PROGRESS, "scope": "office", "status_filter": Task.Status.PENDING,
+        })
+        self.assertRedirects(response, reverse("agenda:tasks") + "?scope=office&status=pending")
+        task.refresh_from_db()
+        self.assertEqual(task.status, Task.Status.IN_PROGRESS)
+        self.assertEqual(task.updated_by, self.user)
+        self.client.logout()
+        self.assertEqual(self.client.post(url, {"status": Task.Status.COMPLETED}).status_code, 302)
+
+    def test_in_progress_tasks_have_personal_alerts_and_simulation(self):
+        task = self.task("Trabajo en curso", 0, status=Task.Status.IN_PROGRESS)
+        self.task("En curso ajena", 0, self.other, status=Task.Status.IN_PROGRESS)
+        self.task("Terminada", 0, status=Task.Status.COMPLETED)
+        tasks, _ = alerts_for_user(self.user, self.today)
+        self.assertEqual(list(tasks), [task])
+        self.assertEqual(simulate_alerts(self.user, self.today), 1)
+        self.assertEqual(simulate_alerts(self.user, self.today), 0)
+
+    def test_task_priority_defaults_to_medium_and_is_editable(self):
+        task = self.task("Tarea existente", 0)
+        self.assertEqual(task.priority, Task.Priority.MEDIUM)
+        response = self.client.get(reverse("agenda:task_edit", args=[task.pk]))
+        self.assertEqual(response.context["form"]["priority"].value(), Task.Priority.MEDIUM)
+        self.assertContains(self.client.get(reverse("agenda:task_detail", args=[task.pk])), "Media")
 
     def test_anonymous_cannot_access_agenda_or_simulate(self):
         self.client.logout()

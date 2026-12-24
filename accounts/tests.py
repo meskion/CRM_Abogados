@@ -1,4 +1,5 @@
 import os
+from datetime import timedelta
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
@@ -6,6 +7,12 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import Client, TestCase
 from django.urls import reverse
+from django.utils import timezone
+
+from agenda.models import Task
+from budgets.models import Budget, BudgetLine
+from clients.models import Client as CrmClient
+from matters.models import Matter
 
 
 class UserManagementTests(TestCase):
@@ -160,6 +167,41 @@ class UserManagementTests(TestCase):
 
 class SeedDemoTests(TestCase):
     @patch.dict(os.environ, {"DEMO_USERNAME": "demo", "DEMO_PASSWORD": "initial-test-password"}, clear=False)
+    def test_seed_creates_complete_related_demo_data(self):
+        call_command("seed_demo", verbosity=0)
+
+        users = get_user_model().objects
+        self.assertEqual(users.count(), 7)
+        self.assertEqual(users.filter(is_staff=False).count(), 6)
+        self.assertEqual(CrmClient.objects.count(), 20)
+        self.assertEqual(Matter.objects.count(), 20)
+        self.assertEqual(Budget.objects.count(), 20)
+        self.assertEqual(Task.objects.count(), 60)
+        for employee in users.filter(is_staff=False):
+            tasks = Task.objects.filter(assignee=employee)
+            self.assertTrue(employee.check_password("initial-test-password"))
+            self.assertEqual(tasks.count(), 10)
+            self.assertEqual(tasks.values("matter__client_id").distinct().count(), 10)
+        for client in CrmClient.objects.all():
+            client.full_clean()
+            matter = client.matters.get()
+            matter.full_clean()
+            budget = matter.budgets.get()
+            self.assertEqual(budget.client, client)
+            self.assertTrue(budget.lines.exists())
+            budget.full_clean()
+            for line in budget.lines.all():
+                line.full_clean()
+            for task in Task.objects.filter(matter=matter):
+                task.full_clean()
+        self.assertEqual(set(Task.objects.values_list("status", flat=True)), set(Task.Status.values))
+        self.assertEqual(set(Task.objects.values_list("priority", flat=True)), set(Task.Priority.values))
+        self.assertTrue(self.client.login(username="demo_marta", password="initial-test-password"))
+        self.assertContains(self.client.get(reverse("agenda:tasks")), "Analizar cláusulas de suministro")
+        budget = Matter.objects.get(reference="2026-002").budgets.get()
+        self.assertContains(self.client.get(reverse("budgets:detail", args=[budget.pk])), "Talleres Brisa")
+
+    @patch.dict(os.environ, {"DEMO_USERNAME": "demo", "DEMO_PASSWORD": "initial-test-password"}, clear=False)
     def test_seed_creates_accounts_once_and_preserves_existing_changes(self):
         call_command("seed_demo", verbosity=0)
         users = get_user_model().objects
@@ -189,8 +231,118 @@ class SeedDemoTests(TestCase):
         self.assertTrue(admin.check_password("other-changed-test-password"))
         self.assertEqual(users.filter(username__in=["demo", "demo_admin"]).count(), 2)
 
+    @patch.dict(os.environ, {"DEMO_USERNAME": "demo", "DEMO_PASSWORD": "initial-test-password"}, clear=False)
+    def test_repeated_seed_preserves_edited_objects_and_does_not_duplicate_them(self):
+        call_command("seed_demo", verbosity=0)
+        employee = get_user_model().objects.get(username="demo")
+        employee.username = "renamed-demo"
+        employee.save(update_fields=["username"])
+        matter = Matter.objects.get(reference="2026-001")
+        client = matter.client
+        client.full_name = "Nombre modificado"
+        client.save(update_fields=["full_name"])
+        matter.reference = "EDITADO-001"
+        matter.save(update_fields=["reference"])
+        budget = matter.budgets.get()
+        budget.notes = "Observaciones modificadas"
+        budget.save(update_fields=["notes"])
+        task = Task.objects.filter(matter=matter).first()
+        task.title = "Tarea modificada"
+        task.save(update_fields=["title"])
+        original_due_date = task.due_date
+        original_budget_date = budget.date
+        line_count = BudgetLine.objects.count()
+
+        with patch("accounts.management.commands.seed_demo.timezone.localdate", return_value=timezone.localdate() + timedelta(days=30)):
+            call_command("seed_demo", verbosity=0)
+
+        self.assertEqual(get_user_model().objects.count(), 7)
+        self.assertFalse(get_user_model().objects.filter(username="demo").exists())
+        self.assertEqual(CrmClient.objects.count(), 20)
+        self.assertEqual(Matter.objects.count(), 20)
+        self.assertEqual(Budget.objects.count(), 20)
+        self.assertEqual(BudgetLine.objects.count(), line_count)
+        self.assertEqual(Task.objects.count(), 60)
+        client.refresh_from_db()
+        matter.refresh_from_db()
+        budget.refresh_from_db()
+        task.refresh_from_db()
+        self.assertEqual(client.full_name, "Nombre modificado")
+        self.assertEqual(matter.reference, "EDITADO-001")
+        self.assertEqual(budget.notes, "Observaciones modificadas")
+        self.assertEqual(task.title, "Tarea modificada")
+        self.assertEqual(task.due_date, original_due_date)
+        self.assertEqual(budget.date, original_budget_date)
+
+    @patch.dict(os.environ, {"DEMO_USERNAME": "demo", "DEMO_PASSWORD": "initial-test-password"}, clear=False)
+    def test_seed_adopts_existing_legacy_records_without_changing_them(self):
+        employee = get_user_model().objects.create_user(username="demo", password="old-password")
+        client = CrmClient.objects.create(
+            full_name="Lucía Martín Ríos", notes="Conservar", created_by=employee, updated_by=employee
+        )
+        matter = Matter.objects.create(
+            reference="2026-001", title="Asunto modificado", client=client,
+            created_by=employee, updated_by=employee,
+        )
+
+        call_command("seed_demo", verbosity=0)
+
+        self.assertEqual(CrmClient.objects.count(), 20)
+        self.assertEqual(Matter.objects.count(), 20)
+        self.assertEqual(client.matters.get(), matter)
+        self.assertEqual(matter.budgets.get().client, client)
+        client.refresh_from_db()
+        matter.refresh_from_db()
+        employee.refresh_from_db()
+        self.assertEqual(client.notes, "Conservar")
+        self.assertEqual(matter.title, "Asunto modificado")
+        self.assertTrue(employee.check_password("old-password"))
+
+    @patch.dict(os.environ, {"DEMO_USERNAME": "mi_demo", "DEMO_PASSWORD": "initial-test-password"}, clear=False)
+    def test_custom_demo_username_receives_tasks(self):
+        call_command("seed_demo", verbosity=0)
+        self.assertEqual(Task.objects.filter(assignee__username="mi_demo").count(), 10)
+        self.assertFalse(get_user_model().objects.filter(username="demo").exists())
+
+    @patch.dict(os.environ, {"DEMO_USERNAME": "demo", "DEMO_PASSWORD": "initial-test-password"}, clear=False)
+    def test_seed_recreates_deleted_task_without_duplicating_other_records(self):
+        call_command("seed_demo", verbosity=0)
+        task = Task.objects.get(matter__reference="2026-001", assignee__username="demo")
+        title = task.title
+        task.delete()
+
+        call_command("seed_demo", verbosity=0)
+
+        self.assertEqual(Task.objects.count(), 60)
+        self.assertTrue(Task.objects.filter(matter__reference="2026-001", title=title).exists())
+        self.assertEqual(Budget.objects.count(), 20)
+
+    @patch.dict(os.environ, {"DEMO_USERNAME": "demo", "DEMO_PASSWORD": "initial-test-password"}, clear=False)
+    def test_seed_rolls_back_if_a_new_demo_reference_already_belongs_to_another_matter(self):
+        user = get_user_model().objects.create_user(username="other", password="old-password")
+        client = CrmClient.objects.create(full_name="Otro cliente", created_by=user, updated_by=user)
+        Matter.objects.create(
+            reference="DEMO-003", title="Expediente existente", client=client,
+            created_by=user, updated_by=user,
+        )
+
+        with self.assertRaisesMessage(CommandError, "DEMO-003"):
+            call_command("seed_demo", verbosity=0)
+
+        self.assertEqual(get_user_model().objects.count(), 1)
+        self.assertEqual(CrmClient.objects.count(), 1)
+        self.assertEqual(Matter.objects.count(), 1)
+        self.assertFalse(Budget.objects.exists())
+        self.assertFalse(Task.objects.exists())
+
     @patch.dict(os.environ, {"DEMO_USERNAME": "demo_admin"}, clear=False)
     def test_seed_rejects_conflicting_usernames(self):
+        with self.assertRaises(CommandError):
+            call_command("seed_demo", verbosity=0)
+        self.assertFalse(get_user_model().objects.exists())
+
+    @patch.dict(os.environ, {"DEMO_USERNAME": "demo_marta"}, clear=False)
+    def test_seed_rejects_conflicting_employee_username(self):
         with self.assertRaises(CommandError):
             call_command("seed_demo", verbosity=0)
         self.assertFalse(get_user_model().objects.exists())

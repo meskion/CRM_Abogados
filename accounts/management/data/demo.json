@@ -1,0 +1,233 @@
+{
+  "users": [
+    {"key": "demo", "username": "demo", "first_name": "Alicia", "last_name": "Valdoren", "email": "demo@example.test", "is_staff": false},
+    {"key": "admin", "username": "demo_admin", "first_name": "Roberto", "last_name": "Miralba", "email": "demo-admin@example.test", "is_staff": true},
+    {"key": "marta", "username": "demo_marta", "first_name": "Marta", "last_name": "Lunavera", "email": "marta@example.test", "is_staff": false},
+    {"key": "diego", "username": "demo_diego", "first_name": "Diego", "last_name": "Valcena", "email": "diego@example.test", "is_staff": false},
+    {"key": "sofia", "username": "demo_sofia", "first_name": "Sofía", "last_name": "Arbeluz", "email": "sofia@example.test", "is_staff": false},
+    {"key": "alvaro", "username": "demo_alvaro", "first_name": "Álvaro", "last_name": "Riomar", "email": "alvaro@example.test", "is_staff": false},
+    {"key": "ines", "username": "demo_ines", "first_name": "Inés", "last_name": "Solviera", "email": "ines@example.test", "is_staff": false}
+  ],
+  "clients": [
+    {
+      "key": "01", "legacy_client": true, "legacy_matter": true,
+      "client": {"full_name": "Lucía Martín Ríos", "email": "lucia.martin@example.test", "phone": "+34 000 000 101", "status": "active", "notes": "Datos inventados para la demostración."},
+      "matter": {"reference": "2026-001", "title": "Reclamación de cantidad", "description": "Revisión de una deuda ficticia derivada de una prestación de servicios.", "status": "open"},
+      "budget": {"date_offset": -20, "status": "accepted", "vat_rate": "21.00", "notes": "Honorarios ficticios por estudio y reclamación amistosa.", "lines": [{"description": "Estudio de documentación", "quantity": "2.00", "unit_price": "95.00"}, {"description": "Requerimiento extrajudicial", "quantity": "1.00", "unit_price": "220.00"}]},
+      "tasks": [
+        {"key": "a", "assignee": "demo", "title": "Revisar facturas pendientes", "description": "Comprobar importes y fechas de las facturas ficticias.", "due_date_offset": 2, "status": "pending", "priority": "high"},
+        {"key": "b", "assignee": "diego", "title": "Preparar requerimiento de pago", "description": "Redactar un primer borrador para revisión interna.", "due_date_offset": 5, "status": "in_progress", "priority": "urgent"},
+        {"key": "c", "assignee": "alvaro", "title": "Ordenar justificantes de prestación", "description": "Clasificar la documentación aportada por la clienta.", "due_date_offset": -4, "status": "completed", "priority": "low"}
+      ]
+    },
+    {
+      "key": "02", "legacy_client": true, "legacy_matter": true,
+      "client": {"full_name": "Talleres Brisa, S.L.", "email": "contacto@talleres-brisa.example.test", "phone": "+34 000 000 102", "status": "active", "notes": "Empresa ficticia creada para probar la ficha."},
+      "matter": {"reference": "2026-002", "title": "Revisión de contrato mercantil", "description": "Análisis ficticio de un contrato de suministro de piezas.", "status": "in_progress"},
+      "budget": {"date_offset": -12, "status": "sent", "vat_rate": "21.00", "notes": "Incluye revisión y propuesta de cambios.", "lines": [{"description": "Revisión contractual", "quantity": "4.00", "unit_price": "105.00"}, {"description": "Reunión de conclusiones", "quantity": "1.00", "unit_price": "90.00"}]},
+      "tasks": [
+        {"key": "a", "assignee": "marta", "title": "Analizar cláusulas de suministro", "description": "Identificar obligaciones y penalizaciones del borrador.", "due_date_offset": 1, "status": "in_progress", "priority": "high"},
+        {"key": "b", "assignee": "sofia", "title": "Preparar cuadro de cambios", "description": "Resumir las modificaciones propuestas al contrato.", "due_date_offset": 6, "status": "pending", "priority": "medium"},
+        {"key": "c", "assignee": "ines", "title": "Recopilar versiones del contrato", "description": "Comprobar que se dispone de la última versión.", "due_date_offset": -6, "status": "completed", "priority": "low"}
+      ]
+    },
+    {
+      "key": "03", "legacy_client": true,
+      "client": {"full_name": "Mateo Soler Vega", "email": "mateo.soler@example.test", "phone": "+34 000 000 103", "status": "prospect", "notes": "Cliente potencial ficticio."},
+      "matter": {"reference": "DEMO-003", "title": "Consulta sobre arrendamiento de vivienda", "description": "Consulta ficticia sobre la finalización de un contrato de alquiler.", "status": "open"},
+      "budget": {"date_offset": -2, "status": "draft", "vat_rate": "21.00", "notes": "Propuesta para una primera consulta y revisión documental.", "lines": [{"description": "Consulta inicial", "quantity": "1.00", "unit_price": "100.00"}, {"description": "Revisión del contrato", "quantity": "2.00", "unit_price": "85.00"}]},
+      "tasks": [
+        {"key": "a", "assignee": "demo", "title": "Solicitar contrato de alquiler", "description": "Pedir una copia del contrato y de sus anexos.", "due_date_offset": -1, "status": "pending", "priority": "urgent"},
+        {"key": "b", "assignee": "diego", "title": "Estudiar condiciones de finalización", "description": "Revisar los preavisos pactados en la documentación.", "due_date_offset": 4, "status": "pending", "priority": "high"},
+        {"key": "c", "assignee": "alvaro", "title": "Preparar consulta inicial", "description": "Organizar las preguntas planteadas por el cliente.", "due_date_offset": 1, "status": "in_progress", "priority": "medium"}
+      ]
+    },
+    {
+      "key": "04",
+      "client": {"full_name": "Nora Candeluz Rivas", "email": "nora.candeluz@example.test", "phone": "+34 000 000 104", "status": "active", "notes": "Cliente ficticia interesada en una sucesión."},
+      "matter": {"reference": "DEMO-004", "title": "Preparación de inventario hereditario", "description": "Organización ficticia de bienes y documentación para una herencia.", "status": "in_progress"},
+      "budget": {"date_offset": -25, "status": "accepted", "vat_rate": "21.00", "notes": "La propuesta no incluye gastos externos.", "lines": [{"description": "Inventario inicial", "quantity": "5.00", "unit_price": "100.00"}]},
+      "tasks": [
+        {"key": "a", "assignee": "marta", "title": "Revisar relación de bienes", "description": "Contrastar la lista de bienes con los documentos disponibles.", "due_date_offset": 3, "status": "pending", "priority": "medium"},
+        {"key": "b", "assignee": "sofia", "title": "Organizar documentación sucesoria", "description": "Clasificar los documentos por tipo y fecha.", "due_date_offset": 2, "status": "in_progress", "priority": "high"},
+        {"key": "c", "assignee": "ines", "title": "Preparar resumen de pendientes", "description": "Anotar la documentación ficticia aún necesaria.", "due_date_offset": 8, "status": "pending", "priority": "low"}
+      ]
+    },
+    {
+      "key": "05",
+      "client": {"full_name": "Huerta Nublaria, S.L.", "email": "administracion@huerta-nublaria.example.test", "phone": "+34 000 000 105", "status": "active", "notes": "Cooperativa comercial ficticia."},
+      "matter": {"reference": "DEMO-005", "title": "Acuerdo con proveedor", "description": "Negociación ficticia de condiciones de entrega de productos.", "status": "in_progress"},
+      "budget": {"date_offset": -17, "status": "accepted", "vat_rate": "21.00", "notes": "Asesoramiento durante la negociación.", "lines": [{"description": "Análisis de propuesta", "quantity": "3.00", "unit_price": "110.00"}, {"description": "Redacción de acuerdo", "quantity": "1.00", "unit_price": "360.00"}]},
+      "tasks": [
+        {"key": "a", "assignee": "demo", "title": "Comparar ofertas de suministro", "description": "Revisar diferencias entre las dos ofertas ficticias.", "due_date_offset": 4, "status": "in_progress", "priority": "medium"},
+        {"key": "b", "assignee": "diego", "title": "Redactar cláusula de entregas", "description": "Preparar una propuesta de calendario y aceptación.", "due_date_offset": 7, "status": "pending", "priority": "high"},
+        {"key": "c", "assignee": "alvaro", "title": "Registrar propuesta inicial", "description": "Archivar la oferta recibida en el expediente.", "due_date_offset": -8, "status": "completed", "priority": "low"}
+      ]
+    },
+    {
+      "key": "06",
+      "client": {"full_name": "Elena Valdaren Soto", "email": "elena.valdaren@example.test", "phone": "+34 000 000 106", "status": "active", "notes": "Ficha de ejemplo para una consulta laboral."},
+      "matter": {"reference": "DEMO-006", "title": "Revisión de condiciones laborales", "description": "Consulta ficticia sobre cambios en la jornada de trabajo.", "status": "open"},
+      "budget": {"date_offset": -3, "status": "sent", "vat_rate": "21.00", "notes": "Consulta y revisión de documentos.", "lines": [{"description": "Análisis de condiciones", "quantity": "3.00", "unit_price": "90.00"}]},
+      "tasks": [
+        {"key": "a", "assignee": "marta", "title": "Revisar comunicación de jornada", "description": "Anotar los cambios descritos en la comunicación ficticia.", "due_date_offset": -2, "status": "in_progress", "priority": "urgent"},
+        {"key": "b", "assignee": "sofia", "title": "Preparar preguntas para la clienta", "description": "Aclarar fechas y condiciones del cambio.", "due_date_offset": 1, "status": "pending", "priority": "high"},
+        {"key": "c", "assignee": "ines", "title": "Comprobar documentación recibida", "description": "Verificar si falta alguna página del contrato.", "due_date_offset": -3, "status": "completed", "priority": "medium"}
+      ]
+    },
+    {
+      "key": "07",
+      "client": {"full_name": "Iván Miraciel Torres", "email": "ivan.miraciel@example.test", "phone": "+34 000 000 107", "status": "prospect", "notes": "Consulta ficticia sobre una compra."},
+      "matter": {"reference": "DEMO-007", "title": "Incidencia en compraventa", "description": "Revisión ficticia de un desacuerdo sobre la entrega de un bien.", "status": "open"},
+      "budget": {"date_offset": -1, "status": "draft", "vat_rate": "21.00", "notes": "Presupuesto inicial sujeto a aceptación.", "lines": [{"description": "Estudio de compraventa", "quantity": "2.00", "unit_price": "95.00"}, {"description": "Comunicación amistosa", "quantity": "1.00", "unit_price": "180.00"}]},
+      "tasks": [
+        {"key": "a", "assignee": "demo", "title": "Comprobar justificante de compra", "description": "Revisar el pedido y las condiciones aceptadas.", "due_date_offset": 3, "status": "pending", "priority": "medium"},
+        {"key": "b", "assignee": "diego", "title": "Preparar respuesta al vendedor", "description": "Esbozar una propuesta de solución amistosa.", "due_date_offset": 9, "status": "pending", "priority": "low"},
+        {"key": "c", "assignee": "alvaro", "title": "Resumir incidencia de entrega", "description": "Ordenar cronológicamente las comunicaciones ficticias.", "due_date_offset": 2, "status": "in_progress", "priority": "high"}
+      ]
+    },
+    {
+      "key": "08",
+      "client": {"full_name": "Estudio Ladera Azul, S.L.", "email": "gestion@ladera-azul.example.test", "phone": "+34 000 000 108", "status": "active", "notes": "Empresa ficticia de diseño."},
+      "matter": {"reference": "DEMO-008", "title": "Contrato de servicios creativos", "description": "Preparación ficticia de condiciones para servicios de diseño.", "status": "in_progress"},
+      "budget": {"date_offset": -14, "status": "accepted", "vat_rate": "21.00", "notes": "Incluye una ronda de revisión.", "lines": [{"description": "Redacción contractual", "quantity": "4.00", "unit_price": "110.00"}]},
+      "tasks": [
+        {"key": "a", "assignee": "marta", "title": "Definir alcance de servicios", "description": "Revisar los entregables indicados por la empresa.", "due_date_offset": 5, "status": "in_progress", "priority": "medium"},
+        {"key": "b", "assignee": "sofia", "title": "Revisar cláusula de propiedad intelectual", "description": "Preparar observaciones sobre los usos previstos.", "due_date_offset": 6, "status": "pending", "priority": "high"},
+        {"key": "c", "assignee": "ines", "title": "Archivar encargo inicial", "description": "Guardar la descripción ficticia del proyecto.", "due_date_offset": -7, "status": "completed", "priority": "low"}
+      ]
+    },
+    {
+      "key": "09",
+      "client": {"full_name": "Clara Monteluna Vidal", "email": "clara.monteluna@example.test", "phone": "+34 000 000 109", "status": "active", "notes": "Consulta ficticia sobre una comunidad."},
+      "matter": {"reference": "DEMO-009", "title": "Consulta sobre acuerdo comunitario", "description": "Análisis ficticio de un acuerdo de mantenimiento del edificio.", "status": "in_progress"},
+      "budget": {"date_offset": -19, "status": "sent", "vat_rate": "21.00", "notes": "Revisión de acta y consulta.", "lines": [{"description": "Revisión de acta", "quantity": "2.00", "unit_price": "90.00"}, {"description": "Consulta", "quantity": "1.00", "unit_price": "100.00"}]},
+      "tasks": [
+        {"key": "a", "assignee": "demo", "title": "Revisar acta de la reunión", "description": "Localizar el acuerdo de mantenimiento en el acta ficticia.", "due_date_offset": 1, "status": "in_progress", "priority": "high"},
+        {"key": "b", "assignee": "diego", "title": "Preparar nota de opciones", "description": "Resumir las cuestiones que deben aclararse con la clienta.", "due_date_offset": 8, "status": "pending", "priority": "medium"},
+        {"key": "c", "assignee": "alvaro", "title": "Ordenar comunicaciones de vecinos", "description": "Agrupar los mensajes por fecha.", "due_date_offset": 2, "status": "pending", "priority": "low"}
+      ]
+    },
+    {
+      "key": "10",
+      "client": {"full_name": "Pablo Riosenda Marín", "email": "pablo.riosenda@example.test", "phone": "+34 000 000 110", "status": "active", "notes": "Cliente ficticio con una consulta familiar."},
+      "matter": {"reference": "DEMO-010", "title": "Revisión de convenio familiar", "description": "Consulta ficticia para revisar el borrador de un acuerdo familiar.", "status": "open"},
+      "budget": {"date_offset": -8, "status": "sent", "vat_rate": "21.00", "notes": "Revisión y reunión explicativa.", "lines": [{"description": "Revisión de borrador", "quantity": "3.00", "unit_price": "100.00"}, {"description": "Reunión", "quantity": "1.00", "unit_price": "100.00"}]},
+      "tasks": [
+        {"key": "a", "assignee": "marta", "title": "Revisar borrador de convenio", "description": "Identificar los puntos pendientes de aclaración.", "due_date_offset": 4, "status": "pending", "priority": "high"},
+        {"key": "b", "assignee": "sofia", "title": "Preparar resumen del convenio", "description": "Explicar en lenguaje sencillo las cláusulas propuestas.", "due_date_offset": 7, "status": "pending", "priority": "medium"},
+        {"key": "c", "assignee": "ines", "title": "Clasificar documentación familiar", "description": "Ordenar las copias ficticias recibidas.", "due_date_offset": -2, "status": "completed", "priority": "low"}
+      ]
+    },
+    {
+      "key": "11",
+      "client": {"full_name": "Librería Valle Claro, S.L.", "email": "contacto@valle-claro.example.test", "phone": "+34 000 000 111", "status": "active", "notes": "Comercio ficticio."},
+      "matter": {"reference": "DEMO-011", "title": "Renovación de alquiler de local", "description": "Revisión ficticia de una propuesta de renovación de local comercial.", "status": "in_progress"},
+      "budget": {"date_offset": -30, "status": "accepted", "vat_rate": "21.00", "notes": "Análisis de la propuesta de renovación.", "lines": [{"description": "Estudio del arrendamiento", "quantity": "4.00", "unit_price": "95.00"}]},
+      "tasks": [
+        {"key": "a", "assignee": "demo", "title": "Comparar rentas propuestas", "description": "Preparar una tabla con las condiciones del contrato y la oferta.", "due_date_offset": 2, "status": "pending", "priority": "high"},
+        {"key": "b", "assignee": "diego", "title": "Revisar plazo de renovación", "description": "Comprobar la duración y los avisos pactados.", "due_date_offset": -1, "status": "in_progress", "priority": "urgent"},
+        {"key": "c", "assignee": "alvaro", "title": "Archivar contrato vigente", "description": "Incorporar el ejemplar ficticio al expediente.", "due_date_offset": -10, "status": "completed", "priority": "low"}
+      ]
+    },
+    {
+      "key": "12",
+      "client": {"full_name": "Aitana Brisalta León", "email": "aitana.brisalta@example.test", "phone": "+34 000 000 112", "status": "active", "notes": "Ficha ficticia de consulta civil."},
+      "matter": {"reference": "DEMO-012", "title": "Reclamación por reparación", "description": "Consulta ficticia por una reparación doméstica no terminada.", "status": "open"},
+      "budget": {"date_offset": -5, "status": "draft", "vat_rate": "21.00", "notes": "Propuesta de gestión extrajudicial.", "lines": [{"description": "Estudio de incidencia", "quantity": "2.00", "unit_price": "90.00"}, {"description": "Comunicación a la empresa", "quantity": "1.00", "unit_price": "180.00"}]},
+      "tasks": [
+        {"key": "a", "assignee": "marta", "title": "Revisar presupuesto de reparación", "description": "Comparar trabajos previstos y realizados.", "due_date_offset": 3, "status": "pending", "priority": "medium"},
+        {"key": "b", "assignee": "sofia", "title": "Preparar relación de incidencias", "description": "Resumir los trabajos pendientes según la clienta ficticia.", "due_date_offset": 4, "status": "in_progress", "priority": "high"},
+        {"key": "c", "assignee": "ines", "title": "Solicitar justificantes de pago", "description": "Comprobar los importes abonados.", "due_date_offset": 1, "status": "pending", "priority": "urgent"}
+      ]
+    },
+    {
+      "key": "13",
+      "client": {"full_name": "Samuel Altavela Cruz", "email": "samuel.altavela@example.test", "phone": "+34 000 000 113", "status": "prospect", "notes": "Consulta ficticia para contratación de servicios."},
+      "matter": {"reference": "DEMO-013", "title": "Acuerdo de prestación de servicios", "description": "Preparación ficticia de un contrato para un profesional independiente.", "status": "open"},
+      "budget": {"date_offset": -4, "status": "sent", "vat_rate": "21.00", "notes": "Redacción de contrato y una revisión.", "lines": [{"description": "Preparación de contrato", "quantity": "1.00", "unit_price": "390.00"}]},
+      "tasks": [
+        {"key": "a", "assignee": "demo", "title": "Recoger condiciones del encargo", "description": "Anotar servicios, duración y forma de pago previstos.", "due_date_offset": 6, "status": "pending", "priority": "medium"},
+        {"key": "b", "assignee": "diego", "title": "Redactar propuesta de contrato", "description": "Preparar un primer borrador ficticio.", "due_date_offset": 12, "status": "pending", "priority": "low"},
+        {"key": "c", "assignee": "alvaro", "title": "Preparar lista de preguntas", "description": "Identificar las condiciones que faltan por concretar.", "due_date_offset": 2, "status": "in_progress", "priority": "high"}
+      ]
+    },
+    {
+      "key": "14",
+      "client": {"full_name": "Ediciones Viento Suave, S.L.", "email": "equipo@viento-suave.example.test", "phone": "+34 000 000 114", "status": "active", "notes": "Editorial ficticia."},
+      "matter": {"reference": "DEMO-014", "title": "Revisión de licencia editorial", "description": "Análisis ficticio de una licencia para publicar una obra inventada.", "status": "in_progress"},
+      "budget": {"date_offset": -21, "status": "accepted", "vat_rate": "21.00", "notes": "Revisión de condiciones de explotación.", "lines": [{"description": "Revisión de licencia", "quantity": "5.00", "unit_price": "115.00"}]},
+      "tasks": [
+        {"key": "a", "assignee": "marta", "title": "Revisar alcance de la licencia", "description": "Analizar modalidades y duración indicadas.", "due_date_offset": 2, "status": "in_progress", "priority": "high"},
+        {"key": "b", "assignee": "sofia", "title": "Preparar observaciones editoriales", "description": "Documentar los puntos que requieren negociación.", "due_date_offset": 5, "status": "pending", "priority": "medium"},
+        {"key": "c", "assignee": "ines", "title": "Clasificar anexos de licencia", "description": "Revisar que los anexos ficticios estén completos.", "due_date_offset": -5, "status": "completed", "priority": "low"}
+      ]
+    },
+    {
+      "key": "15",
+      "client": {"full_name": "Nicolás Riberal Sol", "email": "nicolas.riberal@example.test", "phone": "+34 000 000 115", "status": "inactive", "notes": "Asunto ficticio ya concluido."},
+      "matter": {"reference": "DEMO-015", "title": "Consulta sobre devolución de señal", "description": "Consulta ficticia ya finalizada sobre una reserva de compra.", "status": "closed"},
+      "budget": {"date_offset": -60, "status": "accepted", "vat_rate": "21.00", "notes": "Consulta finalizada.", "lines": [{"description": "Consulta y revisión", "quantity": "2.00", "unit_price": "90.00"}]},
+      "tasks": [
+        {"key": "a", "assignee": "demo", "title": "Revisar documento de reserva", "description": "Comprobar las condiciones de la señal ficticia.", "due_date_offset": -35, "status": "completed", "priority": "medium"},
+        {"key": "b", "assignee": "diego", "title": "Preparar respuesta de consulta", "description": "Redactar el resumen de la documentación revisada.", "due_date_offset": -30, "status": "completed", "priority": "high"},
+        {"key": "c", "assignee": "alvaro", "title": "Cerrar archivo del asunto", "description": "Dejar organizada la documentación final.", "due_date_offset": -20, "status": "completed", "priority": "low"}
+      ]
+    },
+    {
+      "key": "16",
+      "client": {"full_name": "Vera Alborena Gil", "email": "vera.alborena@example.test", "phone": "+34 000 000 116", "status": "active", "notes": "Consulta ficticia de consumo."},
+      "matter": {"reference": "DEMO-016", "title": "Incidencia con servicio contratado", "description": "Revisión ficticia de una discrepancia sobre un servicio de mantenimiento.", "status": "in_progress"},
+      "budget": {"date_offset": -11, "status": "accepted", "vat_rate": "21.00", "notes": "Gestión amistosa de la incidencia.", "lines": [{"description": "Revisión de contrato", "quantity": "2.00", "unit_price": "90.00"}, {"description": "Preparación de reclamación", "quantity": "1.00", "unit_price": "200.00"}]},
+      "tasks": [
+        {"key": "a", "assignee": "marta", "title": "Revisar contrato de mantenimiento", "description": "Comprobar el alcance de las prestaciones contratadas.", "due_date_offset": 1, "status": "pending", "priority": "urgent"},
+        {"key": "b", "assignee": "sofia", "title": "Redactar reclamación amistosa", "description": "Preparar una comunicación para revisión interna.", "due_date_offset": 3, "status": "in_progress", "priority": "high"},
+        {"key": "c", "assignee": "ines", "title": "Preparar cronología del servicio", "description": "Relacionar visitas e incidencias comunicadas.", "due_date_offset": 5, "status": "pending", "priority": "medium"}
+      ]
+    },
+    {
+      "key": "17",
+      "client": {"full_name": "Jardines Prado Azul, S.L.", "email": "oficina@prado-azul.example.test", "phone": "+34 000 000 117", "status": "active", "notes": "Empresa ficticia de jardinería."},
+      "matter": {"reference": "DEMO-017", "title": "Revisión de condiciones comerciales", "description": "Revisión ficticia de las condiciones generales de una empresa.", "status": "in_progress"},
+      "budget": {"date_offset": -13, "status": "sent", "vat_rate": "21.00", "notes": "Revisión de condiciones y recomendaciones.", "lines": [{"description": "Análisis de condiciones", "quantity": "4.00", "unit_price": "100.00"}]},
+      "tasks": [
+        {"key": "a", "assignee": "demo", "title": "Identificar cláusulas de pago", "description": "Revisar vencimientos y forma de facturación ficticia.", "due_date_offset": 4, "status": "in_progress", "priority": "medium"},
+        {"key": "b", "assignee": "diego", "title": "Proponer ajustes comerciales", "description": "Preparar observaciones sobre la propuesta recibida.", "due_date_offset": 6, "status": "pending", "priority": "high"},
+        {"key": "c", "assignee": "alvaro", "title": "Ordenar condiciones anteriores", "description": "Clasificar las versiones facilitadas por la empresa.", "due_date_offset": -3, "status": "completed", "priority": "low"}
+      ]
+    },
+    {
+      "key": "18",
+      "client": {"full_name": "Lara Marazul Campos", "email": "lara.marazul@example.test", "phone": "+34 000 000 118", "status": "prospect", "notes": "Posible clienta ficticia."},
+      "matter": {"reference": "DEMO-018", "title": "Consulta sobre reserva de vivienda", "description": "Estudio ficticio previo a la firma de una reserva.", "status": "open"},
+      "budget": {"date_offset": -2, "status": "draft", "vat_rate": "21.00", "notes": "Consulta previa a la firma.", "lines": [{"description": "Estudio de reserva", "quantity": "3.00", "unit_price": "95.00"}]},
+      "tasks": [
+        {"key": "a", "assignee": "marta", "title": "Revisar propuesta de reserva", "description": "Comprobar el contenido del documento ficticio.", "due_date_offset": 1, "status": "in_progress", "priority": "urgent"},
+        {"key": "b", "assignee": "sofia", "title": "Preparar preguntas sobre la vivienda", "description": "Anotar la información que falta para la consulta.", "due_date_offset": 2, "status": "pending", "priority": "high"},
+        {"key": "c", "assignee": "ines", "title": "Registrar documentación inicial", "description": "Clasificar los documentos enviados para revisión.", "due_date_offset": 3, "status": "pending", "priority": "medium"}
+      ]
+    },
+    {
+      "key": "19",
+      "client": {"full_name": "Héctor Solarena Prieto", "email": "hector.solarena@example.test", "phone": "+34 000 000 119", "status": "active", "notes": "Cliente ficticio de asesoramiento civil."},
+      "matter": {"reference": "DEMO-019", "title": "Acuerdo de pago", "description": "Preparación ficticia de un acuerdo de pago entre particulares.", "status": "in_progress"},
+      "budget": {"date_offset": -16, "status": "accepted", "vat_rate": "21.00", "notes": "Preparación de propuesta de acuerdo.", "lines": [{"description": "Revisión de antecedentes", "quantity": "2.00", "unit_price": "90.00"}, {"description": "Redacción de acuerdo", "quantity": "1.00", "unit_price": "250.00"}]},
+      "tasks": [
+        {"key": "a", "assignee": "demo", "title": "Comprobar importes del acuerdo", "description": "Revisar las cantidades indicadas por las partes ficticias.", "due_date_offset": 2, "status": "pending", "priority": "high"},
+        {"key": "b", "assignee": "diego", "title": "Redactar calendario de pagos", "description": "Incorporar las fechas acordadas al borrador.", "due_date_offset": 4, "status": "in_progress", "priority": "medium"},
+        {"key": "c", "assignee": "alvaro", "title": "Archivar comunicaciones previas", "description": "Ordenar el intercambio ficticio de propuestas.", "due_date_offset": -2, "status": "completed", "priority": "low"}
+      ]
+    },
+    {
+      "key": "20",
+      "client": {"full_name": "Daniela Veraluz Ramos", "email": "daniela.veraluz@example.test", "phone": "+34 000 000 120", "status": "inactive", "notes": "Consulta ficticia sin encargo posterior."},
+      "matter": {"reference": "DEMO-020", "title": "Consulta de contrato de obra", "description": "Consulta ficticia cerrada tras revisar una propuesta de obra.", "status": "closed"},
+      "budget": {"date_offset": -45, "status": "rejected", "vat_rate": "21.00", "notes": "La propuesta no fue aceptada en este ejemplo.", "lines": [{"description": "Revisión de propuesta de obra", "quantity": "3.00", "unit_price": "95.00"}]},
+      "tasks": [
+        {"key": "a", "assignee": "marta", "title": "Revisar propuesta de obra", "description": "Examinar el alcance del presupuesto ficticio.", "due_date_offset": -30, "status": "completed", "priority": "medium"},
+        {"key": "b", "assignee": "sofia", "title": "Preparar resumen de consulta", "description": "Recoger las observaciones principales.", "due_date_offset": -25, "status": "completed", "priority": "high"},
+        {"key": "c", "assignee": "ines", "title": "Cerrar expediente de consulta", "description": "Dejar constancia del cierre del asunto ficticio.", "due_date_offset": -20, "status": "completed", "priority": "low"}
+      ]
+    }
+  ]
+}

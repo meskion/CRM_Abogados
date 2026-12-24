@@ -64,8 +64,8 @@ class CrmWorkflowTests(TestCase):
         )
 
         self.assertRedirects(response, reverse("dashboard"))
-        self.assertEqual(Client.objects.count(), 3)
-        self.assertEqual(Matter.objects.count(), 2)
+        self.assertEqual(Client.objects.count(), 20)
+        self.assertEqual(Matter.objects.count(), 20)
 
     def test_client_can_be_created_edited_and_searched(self):
         response = self.client.post(

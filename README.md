@@ -15,13 +15,16 @@ La aplicación permite:
 - Subir y buscar documentos asociados a un cliente y, opcionalmente, a un expediente.
 - Descargar documentos después de iniciar sesión.
 - Gestionar tareas, citas y vencimientos manuales asignados a cada usuario, con vistas de agenda de día, semana y mes.
+- Consultar tareas propias o de todo el despacho en un tablero Kanban, filtrarlas por estado y ordenarlas por prioridad. Solo el responsable puede editarlas o cambiar su estado; las tareas de otros usuarios se pueden consultar.
 - Consultar los detalles de cada tarea o evento y acceder a su edición; los expedientes muestran los elementos vinculados asignados al usuario.
 - Ver avisos personales en el panel y registrar avisos externos simulados al entrar.
 - Crear y editar presupuestos ficticios compartidos, vinculados a un cliente y opcionalmente a un expediente, con conceptos, IVA y vista para imprimir.
 
 Se admiten archivos PDF, Word, TXT y EML de hasta 10 MB.
 
-Los avisos incluyen desde hoy hasta siete días naturales después, además de tareas y vencimientos pendientes anteriores. Las citas pasadas no generan avisos. La simulación se registra como máximo una vez por elemento y día al abrir el panel; no se envía ningún mensaje real ni se ejecuta en segundo plano. Los vencimientos deben introducirse y revisarse manualmente: la demo no calcula plazos procesales ni garantiza avisos oportunos.
+Las tareas pueden estar pendientes, en curso o completadas y tener prioridad baja, media, alta o urgente. Las tareas existentes y las nuevas comienzan con prioridad media. Dentro de cada columna se ordenan de urgente a baja, y a igualdad de prioridad por fecha de vencimiento. El responsable puede cambiar el estado arrastrando la ficha o usando su selector.
+
+Los avisos personales incluyen desde hoy hasta siete días naturales después, además de tareas pendientes o en curso y vencimientos pendientes anteriores. Las citas pasadas no generan avisos. La simulación se registra como máximo una vez por elemento y día al abrir el panel; no se envía ningún mensaje real ni se ejecuta en segundo plano. Los vencimientos deben introducirse y revisarse manualmente: la demo no calcula plazos procesales ni garantiza avisos oportunos.
 
 Los presupuestos se numeran automáticamente y permiten hasta 50 conceptos. Cada importe de línea se redondea a céntimos antes de sumar; el IVA se calcula sobre el subtotal y se redondea igualmente a céntimos. El IVA inicial es del 21 % y puede modificarse. Los estados (borrador, enviado, aceptado y rechazado) se cambian manualmente y no impiden la edición ni envían nada. La vista de impresión utiliza el navegador; no se genera PDF en el servidor. Son presupuestos ficticios, no facturas ni garantía de cumplimiento fiscal. Para mantener la asociación, no se puede cambiar el cliente de un expediente con presupuestos vinculados.
 
@@ -70,15 +73,17 @@ Sin `DATABASE_URL`, Django utiliza SQLite local. Para usar PostgreSQL, toma `.en
 
 ### Acceso de demostración
 
-- Empleado: `demo`
+- Empleados: `demo`, `demo_marta`, `demo_diego`, `demo_sofia`, `demo_alvaro` y `demo_ines`
 - Administrador: `demo_admin`
-- Contraseña inicial para ambas cuentas: `demo-abogados-2026`
+- Contraseña inicial para todas las cuentas: `demo-abogados-2026`
 
 Estas cuentas están destinadas exclusivamente a probar la aplicación con datos ficticios. El administrador puede crear usuarios, cambiar su rol o contraseña y activar o desactivar cuentas; debe quedar al menos un administrador activo. Los superusuarios de Django se gestionan fuera de esta vista.
 
 Al desactivar una cuenta se conservan sus tareas y eventos personales, pero no se pueden consultar ni reasignar desde otra cuenta; será necesario reactivarla para acceder a ellos.
 
-`seed_demo` configura la contraseña inicial mediante `DEMO_PASSWORD` y crea las cuentas únicamente si no existen; no restablece contraseñas, roles ni estados existentes. `DEMO_USERNAME` permite cambiar el nombre inicial de la cuenta de empleado y no puede ser `demo_admin`.
+`seed_demo` carga los datos ficticios desde [`demo.json`](accounts/management/data/demo.json): 20 clientes, cada uno con un expediente y un presupuesto, y 10 tareas para cada empleado. Los vencimientos y las fechas de los presupuestos se calculan respecto al día de su creación; no cambian en las ejecuciones posteriores.
+
+El comando configura la contraseña inicial mediante `DEMO_PASSWORD` y `DEMO_USERNAME` permite elegir el nombre inicial de `demo`, que no puede coincidir con ninguna de las otras cuentas de demostración. Las variables se aplican al crear las cuentas, pero no modifican las existentes. Al volver a ejecutar el comando se conservan los cambios en los registros de demostración, incluso si se han renombrado. Si se elimina uno, el comando lo vuelve a crear; los registros de ejemplo anteriores a esta versión se reutilizan cuando se identifican por su nombre o referencia originales. Los datos y teléfonos son inventados y los correos utilizan dominios reservados para pruebas.
 
 ## Vista previa en Render
 

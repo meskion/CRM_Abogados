@@ -2,11 +2,11 @@
 {% block title %}{% if task %}{{ task.title }}{% else %}{{ event.title }}{% endif %}{% endblock %}
 {% block breadcrumb %}<a href="{% url 'agenda:calendar' %}">Agenda</a> <span>/</span> {% if task %}Tarea{% else %}Evento{% endif %}{% endblock %}
 {% block content %}
-<div class="back-link"><a href="{% if task %}{% url 'agenda:tasks' %}{% else %}{% url 'agenda:calendar' %}{% endif %}">← Volver</a></div>
+<div class="back-link"><a href="{% if task %}{% url 'agenda:tasks' %}?scope={{ scope }}&amp;status={{ status_filter }}{% else %}{% url 'agenda:calendar' %}{% endif %}">← Volver</a></div>
 <div class="page-heading detail-heading">
   {% if task %}
     <div><span class="eyebrow">TAREA</span><h1>{{ task.title }}</h1></div>
-    <a class="button button-primary" href="{% url 'agenda:task_edit' task.pk %}">Editar tarea</a>
+    {% if task.assignee_id == user.pk %}<a class="button button-primary" href="{% url 'agenda:task_edit' task.pk %}">Editar tarea</a>{% endif %}
   {% else %}
     <div><span class="eyebrow">{{ event.get_kind_display|upper }}</span><h1>{{ event.title }}</h1></div>
     <a class="button button-primary" href="{% url 'agenda:event_edit' event.pk %}">Editar evento</a>
@@ -20,6 +20,7 @@
       <div><dt>Responsable</dt><dd>{{ task.assignee.get_full_name|default:task.assignee.username }}</dd></div>
       <div><dt>Fecha de vencimiento</dt><dd>{{ task.due_date|date:"d/m/Y" }}</dd></div>
       <div><dt>Estado</dt><dd>{{ task.get_status_display }}</dd></div>
+      <div><dt>Prioridad</dt><dd>{{ task.get_priority_display }}</dd></div>
       {% if task.description %}<div class="detail-notes"><dt>Descripción</dt><dd>{{ task.description|linebreaksbr }}</dd></div>{% endif %}
     {% else %}
       <div><dt>Tipo</dt><dd>{{ event.get_kind_display }}</dd></div>
