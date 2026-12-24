@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}{{ matter.reference }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'portal:home' %}">Mis expedientes</a> <span>/</span> {{ matter.reference }}{% endblock %}
+{% block content %}
+<div class="back-link"><a href="{% url 'portal:home' %}">← Volver a mis expedientes</a></div>
+<div class="page-heading"><div><span class="eyebrow">EXPEDIENTE {{ matter.reference }}</span><h1>{{ matter.title }}</h1></div></div>
+<div class="panel detail-card"><dl class="detail-list"><div><dt>Referencia</dt><dd>{{ matter.reference }}</dd></div><div><dt>Estado</dt><dd>{{ matter.get_status_display }}</dd></div></dl></div>
+{% endblock %}

@@ -14,12 +14,15 @@
   {% if user.is_authenticated %}
     <div class="app-shell">
       <aside class="sidebar">
-        <a class="brand" href="{% url 'dashboard' %}">
+        <a class="brand" href="{% if user.portal_account %}{% url 'portal:home' %}{% else %}{% url 'dashboard' %}{% endif %}">
           <span class="brand-mark">L</span>
           <span><strong>LexVeltia</strong><small>GESTIÓN JURÍDICA</small></span>
         </a>
-        <div class="workspace-label">DESPACHO</div>
+        <div class="workspace-label">{% if user.portal_account %}PORTAL DEL CLIENTE{% else %}DESPACHO{% endif %}</div>
         <nav class="main-nav" aria-label="Navegación principal">
+          {% if user.portal_account %}
+          <a href="{% url 'portal:home' %}" class="active"><span class="nav-icon">▤</span> Mis expedientes</a>
+          {% else %}
           <a href="{% url 'dashboard' %}" aria-label="Resumen" title="Resumen" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
             <span class="nav-icon">⌂</span> Resumen
           </a>
@@ -41,10 +44,14 @@
           <a href="{% url 'budgets:list' %}" aria-label="Presupuestos" title="Presupuestos" class="{% if request.resolver_match.app_name == 'budgets' %}active{% endif %}">
             <span class="nav-icon">€</span> Presupuestos
           </a>
+          <a href="{% url 'correspondence:list' %}" class="{% if request.resolver_match.app_name == 'correspondence' %}active{% endif %}">
+            <span class="nav-icon">✉</span> Correos
+          </a>
           {% if user.is_staff %}
           <a href="{% url 'accounts:user_list' %}" aria-label="Administración" title="Administración" class="{% if request.resolver_match.app_name == 'accounts' %}active{% endif %}">
             <span class="nav-icon">⚙</span> Administración
           </a>
+          {% endif %}
           {% endif %}
         </nav>
         <div class="sidebar-bottom">

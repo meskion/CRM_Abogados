@@ -19,6 +19,8 @@ La aplicación permite:
 - Consultar los detalles de cada tarea o evento y acceder a su edición; los expedientes muestran los elementos vinculados asignados al usuario.
 - Ver avisos personales en el panel y registrar avisos externos simulados al entrar.
 - Crear y editar presupuestos ficticios compartidos, vinculados a un cliente y opcionalmente a un expediente, con conceptos, IVA y vista para imprimir.
+- Invitar a un cliente al portal, recuperar su acceso y consultar solo la referencia, el título y el estado de sus propios expedientes.
+- Enviar correos de texto a destinatarios autorizados y consultar los recibidos, con asociación manual a clientes y expedientes y reenvío opcional.
 
 Se admiten archivos PDF, Word, TXT y EML de hasta 10 MB.
 
@@ -27,6 +29,8 @@ Las tareas pueden estar pendientes, en curso o completadas y tener prioridad baj
 Los avisos personales incluyen desde hoy hasta siete días naturales después, además de tareas pendientes o en curso y vencimientos pendientes anteriores. Las citas pasadas no generan avisos. La simulación se registra como máximo una vez por elemento y día al abrir el panel; no se envía ningún mensaje real ni se ejecuta en segundo plano. Los vencimientos deben introducirse y revisarse manualmente: la demo no calcula plazos procesales ni garantiza avisos oportunos.
 
 Los presupuestos se numeran automáticamente y permiten hasta 50 conceptos. Cada importe de línea se redondea a céntimos antes de sumar; el IVA se calcula sobre el subtotal y se redondea igualmente a céntimos. El IVA inicial es del 21 % y puede modificarse. Los estados (borrador, enviado, aceptado y rechazado) se cambian manualmente y no impiden la edición ni envían nada. La vista de impresión utiliza el navegador; no se genera PDF en el servidor. Son presupuestos ficticios, no facturas ni garantía de cumplimiento fiscal. Para mantener la asociación, no se puede cambiar el cliente de un expediente con presupuestos vinculados.
+
+El portal es una vista independiente: cada cuenta está vinculada a un cliente y no puede acceder a las pantallas internas ni a expedientes ajenos. No se muestran descripciones internas, documentos, presupuestos, tareas ni correos. Solo un administrador puede desactivar o reactivar el acceso; al desactivarlo se anulan la contraseña y los enlaces anteriores, y para entrar de nuevo hay que enviar otra invitación.
 
 ## Tecnología y criterios de desarrollo
 
@@ -84,6 +88,42 @@ Al desactivar una cuenta se conservan sus tareas y eventos personales, pero no s
 `seed_demo` carga los datos ficticios desde [`demo.json`](accounts/management/data/demo.json): 20 clientes, cada uno con un expediente y un presupuesto, y 10 tareas para cada empleado. Los vencimientos y las fechas de los presupuestos se calculan respecto al día de su creación; no cambian en las ejecuciones posteriores.
 
 El comando configura la contraseña inicial mediante `DEMO_PASSWORD` y `DEMO_USERNAME` permite elegir el nombre inicial de `demo`, que no puede coincidir con ninguna de las otras cuentas de demostración. Las variables se aplican al crear las cuentas, pero no modifican las existentes. Al volver a ejecutar el comando se conservan los cambios en los registros de demostración, incluso si se han renombrado. Si se elimina uno, el comando lo vuelve a crear; los registros de ejemplo anteriores a esta versión se reutilizan cuando se identifican por su nombre o referencia originales. Los datos y teléfonos son inventados y los correos utilizan dominios reservados para pruebas.
+
+## Correo y portal de cliente
+
+El correo real está **desactivado por defecto**. La integración usa la API HTTPS de [Resend](https://resend.com/docs/send-with-python), no SMTP, ya que Render Free bloquea los puertos SMTP salientes. La combinación es viable para pruebas, pero necesita una cuenta y configuración externa. Resend anuncia actualmente un máximo gratuito de 3.000 correos al mes y 100 al día; consulta sus [precios y límites actuales](https://resend.com/pricing). Aceptar un correo no garantiza su entrega.
+
+**No utilices información real o confidencial.** La demo tiene credenciales públicas; cualquiera que entre en el despacho puede ver los correos registrados y enviar texto a las direcciones autorizadas. Solo se deben autorizar buzones de prueba controlados y con consentimiento. Resend indica que los metadatos, registros y datos de cuenta se almacenan en EE. UU. aunque se elija la región de envío europea. El portal y esta infraestructura no están preparados para producción ni garantizan el cumplimiento normativo.
+
+### Configuración
+
+Configura las variables en el entorno del servidor o en Render; Django no carga `.env` automáticamente. No incluyas claves en el repositorio ni las compartas en el chat.
+
+| Variable | Uso |
+| --- | --- |
+| `MAIL_ENABLED` | `true` habilita los envíos; cualquier otro valor los desactiva. |
+| `MAIL_ALLOWED_RECIPIENTS` | Direcciones de prueba autorizadas, separadas por comas. Una lista vacía bloquea **todos** los envíos, incluidos invitaciones, recuperación y reenvíos. |
+| `RESEND_API_KEY` | Clave privada de Resend, almacenada como secreto en el servidor. La recepción requiere permisos para consultar correos recibidos. |
+| `RESEND_FROM_EMAIL` | Remitente autorizado por Resend, por ejemplo `onboarding@resend.dev` para las pruebas que permite el proveedor. |
+| `RESEND_REPLY_TO` | Dirección de recepción a la que se dirigen las respuestas. |
+| `RESEND_WEBHOOK_SECRET` | Secreto de firma del webhook de Resend para verificar las notificaciones de recepción. |
+| `MAIL_FORWARD_TO` | Buzón opcional para reenviar el texto recibido; también debe figurar en la lista autorizada. |
+| `PUBLIC_BASE_URL` | Origen público de la aplicación para los enlaces de acceso, sin ruta ni barra final. En Render debe comenzar por `https://`. |
+
+Con `onboarding@resend.dev` y sin dominio propio, Resend restringe las pruebas al correo de la cuenta y a sus direcciones de prueba compatibles. Para enviar a otros destinatarios es necesario [verificar un dominio propio](https://resend.com/docs/dashboard/domains/introduction). No es necesario disponer de dominio para experimentar con la [dirección de recepción `resend.app`](https://resend.com/docs/dashboard/receiving/introduction) de la cuenta.
+
+Para activar la recepción:
+
+1. Obtén la dirección de recepción en Resend y configúrala como `RESEND_REPLY_TO`.
+2. Crea en Resend un webhook `email.received` apuntando a `https://TU-ORIGEN/correspondence/webhook/resend/` y guarda su secreto en `RESEND_WEBHOOK_SECRET`. El endpoint verifica la firma y recupera el contenido mediante la API. Sin clave o secreto no funciona.
+3. Si deseas reenviar el texto, configura `MAIL_FORWARD_TO` y autoriza esa dirección. El reenvío utiliza Resend y está sujeto a las mismas restricciones de remitente y lista autorizada.
+4. Cuando se disponga de un dominio, [Cloudflare Email Routing](https://developers.cloudflare.com/email-service/get-started/route-emails/) puede configurarse por separado: requiere DNS de Cloudflare y un destino verificado. El simple reenvío de Cloudflare no incorpora mensajes al CRM; para ello sigue siendo necesaria la recepción y el webhook de Resend. Revisa los MX existentes antes de modificarlos.
+
+Para invitar a un cliente, añade en su ficha una dirección de prueba autorizada y pulsa «Enviar invitación». El enlace permite establecer la contraseña y caduca a las 24 horas. Si el primer envío falla, la cuenta queda pendiente y puede reenviarse la invitación. El correo de la ficha solo actualiza la cuenta del portal mientras esta está pendiente; una cuenta activada conserva su dirección. La recuperación de acceso usa el mismo servicio y muestra una respuesta genérica para no revelar si existe una cuenta.
+
+Los mensajes recibidos no se asocian automáticamente: el remitente puede estar suplantado y un empleado debe elegir manualmente el cliente y, en su caso, el expediente. Solo se guarda y reenvía texto; no se importan ni reenvían adjuntos. El texto se limita a 20.000 caracteres y la interfaz indica si se ha recortado o convertido desde HTML. Los reenvíos fallidos pueden reintentarse desde el detalle. El servidor limita los intentos de envío a uno cada 30 segundos. Fallos de recuperación se registran en los logs sin mostrar si la cuenta existe.
+
+En Render Free el servicio puede dormirse y tardar en responder al webhook. Resend [reintenta las notificaciones fallidas](https://resend.com/docs/webhooks/retries-and-replays) y permite repetirlas manualmente, pero la recepción no es inmediata ni está garantizada; revisa su panel si falta un mensaje.
 
 ## Vista previa en Render
 

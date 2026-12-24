@@ -19,6 +19,9 @@ class MatterForm(forms.ModelForm):
 
     def clean_client(self):
         client = self.cleaned_data["client"]
-        if self.instance.pk and self.instance.client_id != client.pk and self.instance.budgets.exists():
-            raise forms.ValidationError("No se puede cambiar el cliente de un expediente con presupuestos vinculados.")
+        if self.instance.pk and self.instance.client_id != client.pk:
+            if self.instance.budgets.exists():
+                raise forms.ValidationError("No se puede cambiar el cliente de un expediente con presupuestos vinculados.")
+            if self.instance.emailrecord_set.exists():
+                raise forms.ValidationError("No se puede cambiar el cliente de un expediente con correos vinculados.")
         return client

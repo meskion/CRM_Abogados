@@ -3,3 +3,5 @@ dj-database-url>=2.2,<3
 psycopg[binary]>=3.2,<4
 whitenoise>=6.8,<7
 gunicorn>=23,<24
+resend>=2.61.2,<3
+svix>=1.99.1,<2

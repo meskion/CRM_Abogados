@@ -4,6 +4,7 @@ from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 
 from budgets.models import Budget
+from correspondence.models import EmailRecord
 from documents.models import Document
 from matters.models import Matter
 
@@ -37,6 +38,7 @@ def client_detail(request, pk):
         "matters": Matter.objects.filter(client=client).order_by("-updated_at"),
         "documents": Document.objects.filter(client=client).order_by("-uploaded_at")[:8],
         "budgets": Budget.objects.filter(client=client),
+        "emails": EmailRecord.objects.filter(client=client)[:10],
     }
     return render(request, "clients/client_detail.html", context)
 

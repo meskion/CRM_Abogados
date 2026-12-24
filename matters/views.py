@@ -6,6 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 
 from agenda.models import Event, Task
 from budgets.models import Budget
+from correspondence.models import EmailRecord
 from documents.models import Document
 
 from .forms import MatterForm
@@ -35,7 +36,8 @@ def matter_detail(request, pk):
         request,
         "matters/matter_detail.html",
         {"matter": matter, "documents": documents, "tasks": tasks, "events": events,
-         "budgets": Budget.objects.filter(matter=matter)},
+         "budgets": Budget.objects.filter(matter=matter),
+         "emails": EmailRecord.objects.filter(matter=matter)[:10]},
     )
 
 

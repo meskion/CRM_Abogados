@@ -1,0 +1,11 @@
+{% load static %}
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Portal del cliente{% endblock %} · LexVeltia</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body><main class="auth-shell portal-auth-shell">{% block auth_content %}{% endblock %}</main></body>
+</html>

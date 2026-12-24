@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ email.subject }}{% endblock %}
+{% block breadcrumb %}<a href="{% url 'correspondence:list' %}">Correos</a> <span>/</span> Detalle{% endblock %}
+{% block content %}
+<div class="back-link"><a href="{% url 'correspondence:list' %}">← Volver a correos</a></div>
+<div class="page-heading"><div><span class="eyebrow">{{ email.get_direction_display|upper }}</span><h1>{{ email.subject }}</h1></div></div>
+<div class="panel detail-card"><dl class="detail-list">
+  <div><dt>De</dt><dd>{{ email.sender }}</dd></div><div><dt>Para</dt><dd>{{ email.recipient }}</dd></div>
+  <div><dt>Fecha de registro</dt><dd>{{ email.received_at|date:"d/m/Y H:i" }}</dd></div>
+  {% if email.direction == 'inbound' %}<div><dt>Reenvío</dt><dd>{{ email.get_forward_status_display }}{% if email.forward_status == 'accepted' %} por el proveedor; entrega no confirmada{% endif %}</dd></div>{% else %}<div><dt>Estado</dt><dd>Aceptado por el proveedor; entrega no confirmada</dd></div>{% endif %}
+  <div class="detail-notes"><dt>Mensaje</dt><dd>{{ email.body|linebreaksbr }}</dd></div>
+</dl>
+{% if email.direction == 'inbound' %}<p class="muted">El remitente puede estar suplantado. Los adjuntos no se importan ni se reenvían.</p>
+{% if email.body_truncated %}<p class="form-alert">El mensaje se ha recortado por superar el límite de la demo.</p>{% endif %}
+{% if email.body_converted %}<p class="muted">El contenido HTML se ha convertido a texto.</p>{% endif %}
+<form method="post" action="{% url 'correspondence:retry_forward' email.pk %}">{% csrf_token %}<button class="button button-secondary" type="submit">Reintentar reenvío</button></form>
+{% endif %}
+</div>
+{% if form %}<div class="section-heading section-heading-spaced"><div><span class="eyebrow">CLASIFICACIÓN MANUAL</span><h2>Asociar al cliente o expediente</h2></div></div>
+<div class="panel detail-card"><form method="post" class="form-stack">{% csrf_token %}{% include "_form_fields.html" %}<button class="button button-primary" type="submit">Guardar asociación</button></form></div>{% endif %}
+{% endblock %}

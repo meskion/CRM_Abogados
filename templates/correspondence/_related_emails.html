@@ -1,0 +1,5 @@
+<div class="panel">
+  {% for email in emails %}
+  <a class="compact-row" href="{% url 'correspondence:detail' email.pk %}"><span class="compact-symbol">✉</span><span class="compact-copy"><strong>{{ email.subject }}</strong><small>{{ email.get_direction_display }} · {{ email.received_at|date:"d/m/Y H:i" }}</small></span><span class="row-arrow">→</span></a>
+  {% empty %}<div class="empty-inline">No hay correos vinculados.</div>{% endfor %}
+</div>

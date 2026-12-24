@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Escribir correo{% endblock %}
+{% block breadcrumb %}<a href="{% url 'correspondence:list' %}">Correos</a> <span>/</span> Escribir{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">COMUNICACIONES</span><h1>Escribir correo</h1><p>Solo texto ficticio; se envía al correo del cliente si está autorizado. No admite adjuntos.</p></div></div>
+<div class="panel detail-card"><form method="post" class="form-stack">{% csrf_token %}{% include "_form_fields.html" %}<div><button class="button button-primary" type="submit">Enviar correo</button> <a class="button button-secondary" href="{% url 'correspondence:list' %}">Cancelar</a></div></form></div>
+{% endblock %}

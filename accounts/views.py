@@ -2,18 +2,30 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.decorators import user_passes_test
+from django.contrib.auth.views import LoginView
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.http import HttpResponse
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils.translation import override
 
 from agenda.services import alerts_for_user
 from clients.models import Client
 from documents.models import Document
 from matters.models import Matter
+from portal.models import PORTAL_GROUP, is_portal_user
 
 from .forms import UserManagementForm
+
+
+class DemoLoginView(LoginView):
+    template_name = "accounts/login.html"
+
+    def get_success_url(self):
+        if is_portal_user(self.request.user):
+            return reverse("portal:home")
+        return super().get_success_url()
 
 
 def admin_required(view):
@@ -43,7 +55,7 @@ def dashboard(request):
 @admin_required
 @override("es")
 def user_list(request):
-    users = get_user_model().objects.order_by("username")
+    users = get_user_model().objects.filter(portal_account__isnull=True).exclude(groups__name=PORTAL_GROUP).order_by("username")
     return render(request, "accounts/user_list.html", {"managed_users": users})
 
 
@@ -61,6 +73,8 @@ def user_form(request, pk=None):
             if not any(admin.pk == request.user.pk for admin in active_admins):
                 raise PermissionDenied
             managed_user = get_object_or_404(user_model.objects.select_for_update(), pk=pk) if pk else None
+            if managed_user and is_portal_user(managed_user):
+                raise Http404
             if managed_user and managed_user.is_superuser:
                 raise PermissionDenied
             was_active_admin = managed_user and managed_user.is_active and managed_user.is_staff
@@ -78,7 +92,7 @@ def user_form(request, pk=None):
                         return redirect("dashboard")
                     return redirect("accounts:user_list")
     else:
-        managed_user = get_object_or_404(user_model, pk=pk) if pk else None
+        managed_user = get_object_or_404(user_model.objects.filter(portal_account__isnull=True).exclude(groups__name=PORTAL_GROUP), pk=pk) if pk else None
         if managed_user and managed_user.is_superuser:
             raise PermissionDenied
         form = UserManagementForm(instance=managed_user)

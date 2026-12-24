@@ -30,6 +30,8 @@ INSTALLED_APPS = [
     "documents",
     "agenda",
     "budgets",
+    "portal",
+    "correspondence",
 ]
 
 MIDDLEWARE = [
@@ -39,6 +41,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "portal.middleware.PortalIsolationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -110,6 +113,21 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 2 * 1024 * 1024
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "dashboard"
 LOGOUT_REDIRECT_URL = "login"
+
+RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
+RESEND_FROM_EMAIL = os.environ.get("RESEND_FROM_EMAIL", "")
+RESEND_REPLY_TO = os.environ.get("RESEND_REPLY_TO", "")
+RESEND_WEBHOOK_SECRET = os.environ.get("RESEND_WEBHOOK_SECRET", "")
+MAIL_ALLOWED_RECIPIENTS = {
+    address.strip().casefold()
+    for address in os.environ.get("MAIL_ALLOWED_RECIPIENTS", "").split(",")
+    if address.strip()
+}
+MAIL_FORWARD_TO = os.environ.get("MAIL_FORWARD_TO", "")
+MAIL_ENABLED = os.environ.get("MAIL_ENABLED", "").lower() == "true"
+MAIL_MIN_INTERVAL_SECONDS = 30
+PUBLIC_BASE_URL = os.environ.get("PUBLIC_BASE_URL", "")
+PASSWORD_RESET_TIMEOUT = 60 * 60 * 24
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

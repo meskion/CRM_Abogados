@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Mis expedientes{% endblock %}
+{% block breadcrumb %}Portal <span>/</span> Mis expedientes{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">PORTAL DEL CLIENTE</span><h1>Mis expedientes</h1><p>{{ portal_client.full_name }} · Datos ficticios de demostración</p></div></div>
+<div class="panel">
+  {% for matter in matters %}
+  <a class="compact-row" href="{% url 'portal:matter' matter.pk %}"><span class="compact-symbol">▤</span><span class="compact-copy"><strong>{{ matter.reference }} · {{ matter.title }}</strong><small>{{ matter.get_status_display }}</small></span><span class="row-arrow">→</span></a>
+  {% empty %}<div class="empty-inline">No tienes expedientes disponibles.</div>{% endfor %}
+</div>
+{% endblock %}

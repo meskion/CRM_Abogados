@@ -5,7 +5,17 @@
 <div class="back-link"><a href="{% url 'clients:list' %}">← Volver a clientes</a></div>
 <div class="page-heading detail-heading">
   <div class="identity-heading"><span class="avatar avatar-large">{{ client.full_name|first|upper }}</span><div><span class="eyebrow">FICHA DE CLIENTE</span><h1>{{ client.full_name }}</h1><span class="status status-{{ client.status }}">{{ client.get_status_display }}</span></div></div>
-  <div class="button-row"><a class="button button-secondary" href="{% url 'matters:create' %}?client={{ client.pk }}">＋ Nuevo expediente</a><a class="button button-primary" href="{% url 'clients:edit' client.pk %}">Editar ficha</a></div>
+  <div class="button-row"><a class="button button-secondary" href="{% url 'correspondence:compose' %}?client={{ client.pk }}">Escribir correo</a><a class="button button-secondary" href="{% url 'matters:create' %}?client={{ client.pk }}">＋ Nuevo expediente</a><a class="button button-primary" href="{% url 'clients:edit' client.pk %}">Editar ficha</a></div>
+</div>
+<div class="section-heading section-heading-spaced"><div><span class="eyebrow">PORTAL DEL CLIENTE</span><h2>Acceso de demostración</h2></div></div>
+<div class="panel detail-card">
+  <p>El cliente podrá consultar únicamente la referencia, el título y el estado de sus expedientes. No verá documentos ni notas internas.</p>
+  {% if client.portal_account %}<p>Cuenta: {{ client.portal_account.email }}{% if not client.portal_account.user.is_active %} · Desactivada{% elif client.portal_account.user.has_usable_password %} · Activada{% else %} · Pendiente de activación{% endif %}</p>{% endif %}
+  <form method="post" action="{% url 'portal:invite' client.pk %}">{% csrf_token %}<button class="button button-secondary" type="submit">Enviar invitación al correo del cliente</button></form>
+  {% if user.is_staff and client.portal_account %}
+  <form method="post" action="{% url 'portal:toggle_access' client.pk %}">{% csrf_token %}<button class="button button-secondary" type="submit">{% if client.portal_account.user.is_active %}Desactivar acceso{% else %}Reactivar acceso{% endif %}</button></form>
+  <p class="muted">Al desactivar se anulan la contraseña y los enlaces anteriores. Para volver a entrar será necesaria otra invitación.</p>
+  {% endif %}
 </div>
 <div class="detail-grid">
   <section class="panel detail-card">
@@ -37,6 +47,8 @@
     <a class="compact-row" href="{% url 'budgets:detail' budget.pk %}"><span class="compact-symbol">€</span><span class="compact-copy"><strong>{{ budget.reference }}</strong><small>{{ budget.date|date:"d/m/Y" }} · {{ budget.get_status_display }}</small></span><span class="row-arrow">→</span></a>
   {% endfor %}</div>{% else %}<div class="empty-inline"><span>No hay presupuestos para este cliente.</span></div>{% endif %}
 </div>
+<div class="section-heading section-heading-spaced"><div><span class="eyebrow">COMUNICACIONES</span><h2>Correos vinculados</h2></div><a class="button button-secondary button-small" href="{% url 'correspondence:compose' %}?client={{ client.pk }}">Escribir correo</a></div>
+{% include "correspondence/_related_emails.html" %}
 <div class="section-heading section-heading-spaced"><div><span class="eyebrow">ARCHIVO</span><h2>Documentos recientes</h2></div><a class="button button-secondary button-small" href="{% url 'documents:upload' %}?client={{ client.pk }}">＋ Subir documento</a></div>
 <div class="panel">
   {% if documents %}
