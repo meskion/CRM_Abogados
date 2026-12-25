@@ -271,6 +271,13 @@ tbody tr:hover { background: #fcfcfe; }
 .upload-warning { margin-top: 17px; padding: 10px 12px; border-radius: 5px; background: #fff9ec; color: #8b6a30; display: flex; align-items: flex-start; gap: 9px; }
 .upload-warning > span { font-size: 14px; }
 .upload-warning p { margin: 1px 0 0; font-size: 9px; line-height: 1.5; }
+.assistant-panel .upload-warning { margin: 0 0 18px; }
+.assistant-notice { margin: 15px 0; color: #788494; font-size: 11px; line-height: 1.5; }
+.assistant-panel h2 { margin: 20px 0 8px; }
+.assistant-panel textarea { min-height: 180px; }
+.assistant-confirm { display: flex; align-items: flex-start; gap: 8px; color: #596678; font-size: 11px; line-height: 1.5; }
+.assistant-confirm input { margin: 2px 0 0; }
+#assistant-history { max-height: 300px; overflow: auto; padding: 12px; border: 1px solid var(--line); border-radius: 5px; background: #fafbfc; color: #536071; font: 11px/1.5 "Segoe UI", Arial, sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; }
 .messages { max-width: 1290px; margin: 14px auto -17px; padding: 0 42px; }
 .message { padding: 10px 13px; border: 1px solid #cceadd; border-radius: 5px; background: #f0fbf6; color: #22765f; font-size: 10px; }
 .message + .message { margin-top: 6px; }

@@ -32,6 +32,7 @@ INSTALLED_APPS = [
     "budgets",
     "portal",
     "correspondence",
+    "ai_assistant",
 ]
 
 MIDDLEWARE = [
@@ -127,6 +128,8 @@ MAIL_FORWARD_TO = os.environ.get("MAIL_FORWARD_TO", "")
 MAIL_ENABLED = os.environ.get("MAIL_ENABLED", "").lower() == "true"
 MAIL_MIN_INTERVAL_SECONDS = 30
 PUBLIC_BASE_URL = os.environ.get("PUBLIC_BASE_URL", "")
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+GEMINI_PAID_TERMS_CONFIRMED = os.environ.get("GEMINI_PAID_TERMS_CONFIRMED", "").lower() == "true"
 PASSWORD_RESET_TIMEOUT = 60 * 60 * 24
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

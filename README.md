@@ -21,6 +21,7 @@ La aplicación permite:
 - Crear y editar presupuestos ficticios compartidos, vinculados a un cliente y opcionalmente a un expediente, con conceptos, IVA y vista para imprimir.
 - Invitar a un cliente al portal, recuperar su acceso y consultar solo la referencia, el título y el estado de sus propios expedientes.
 - Enviar correos de texto a destinatarios autorizados y consultar los recibidos, con asociación manual a clientes y expedientes y reenvío opcional.
+- Consultar un expediente ficticio y generar borradores con Gemini, previa revisión del texto que se enviará al proveedor.
 
 Se admiten archivos PDF, Word, TXT y EML de hasta 10 MB.
 
@@ -124,6 +125,27 @@ Para invitar a un cliente, añade en su ficha una dirección de prueba autorizad
 Los mensajes recibidos no se asocian automáticamente: el remitente puede estar suplantado y un empleado debe elegir manualmente el cliente y, en su caso, el expediente. Solo se guarda y reenvía texto; no se importan ni reenvían adjuntos. El texto se limita a 20.000 caracteres y la interfaz indica si se ha recortado o convertido desde HTML. Los reenvíos fallidos pueden reintentarse desde el detalle. El servidor limita los intentos de envío a uno cada 30 segundos. Fallos de recuperación se registran en los logs sin mostrar si la cuenta existe.
 
 En Render Free el servicio puede dormirse y tardar en responder al webhook. Resend [reintenta las notificaciones fallidas](https://resend.com/docs/webhooks/retries-and-replays) y permite repetirlas manualmente, pero la recepción no es inmediata ni está garantizada; revisa su panel si falta un mensaje.
+
+## Asistente de IA
+
+El asistente está disponible para empleados y administradores, no para clientes del portal. Permite seleccionar un expediente, hacer consultas y pedir borradores. No lee documentos, correos, tareas ni otros expedientes y no modifica registros ni envía comunicaciones. Las respuestas son generadas por IA y pueden contener errores: comprueba los hechos y revisa profesionalmente cualquier borrador.
+
+**Solo datos ficticios.** La preparación oculta el nombre conocido del cliente, su correo y teléfono, la referencia del expediente y algunos patrones reconocibles. Esta pseudonimización es limitada: puede no detectar otros nombres, direcciones o datos personales. Antes de cada envío hay que revisar y, si hace falta, editar el texto completo y confirmar que es ficticio. Se envían a Google ese texto y las instrucciones de sistema mostradas en la pantalla; la clave permanece en el servidor. No introduzcas datos reales ni confidenciales.
+
+La conversación se conserva en `sessionStorage` del navegador, separada por sesión y expediente, hasta cerrar la pestaña; puede borrarse con «Nueva conversación». El servidor no guarda los mensajes en la base de datos. Las respuestas pueden reenviarse como contexto en la siguiente consulta y deben revisarse de nuevo. Sin JavaScript la conversación se pierde al recargar la página. No utilices navegadores compartidos para información sensible.
+
+### Configuración y costes
+
+El envío está **desactivado por defecto**. Los [términos de Gemini](https://ai.google.dev/gemini-api/terms) exigen servicios de pago al ofrecer aplicaciones a usuarios del Espacio Económico Europeo, Suiza o Reino Unido. Según Google, la API se considera de pago cuando el proyecto tiene asociada una cuenta de facturación activa. Antes de habilitarla, comprueba los términos y la facturación de tu proyecto; activar la facturación puede generar costes. La demo pública tiene credenciales compartidas, por lo que cualquier empleado de prueba puede consumir la cuota.
+
+Configura en Render o en el entorno del servidor, sin compartir ni guardar la clave en el repositorio:
+
+| Variable | Uso |
+| --- | --- |
+| `GEMINI_API_KEY` | Clave privada de la API de Gemini. |
+| `GEMINI_PAID_TERMS_CONFIRMED` | Pon `true` solo tras verificar que el proyecto tiene facturación activa y cumple las condiciones de Google. Sin esta confirmación no se envían consultas. |
+
+Se usa la API HTTPS de Gemini con `gemini-3.1-flash-lite`, sin dependencias adicionales. El modelo y sus [precios](https://ai.google.dev/gemini-api/docs/pricing) pueden cambiar. La aplicación admite un máximo global de **20 intentos diarios**, incluidos los fallidos, calculados con la fecha de Madrid y compartidos por todos los usuarios y procesos que utilicen la misma base de datos. La cuota se reinicia al cambiar de día o si se pierde la base de datos descartable. Este límite no garantiza un coste cero ni limita otros usos de la misma clave; configura los controles correspondientes en Google Cloud.
 
 ## Vista previa en Render
 

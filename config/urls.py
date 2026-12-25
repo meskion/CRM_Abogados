@@ -20,4 +20,5 @@ urlpatterns = [
     path("budgets/", include("budgets.urls")),
     path("portal/", include("portal.urls")),
     path("correspondence/", include("correspondence.urls")),
+    path("assistant/", include("ai_assistant.urls")),
 ]

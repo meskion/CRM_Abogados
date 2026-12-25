@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Asistente de IA{% endblock %}
+{% block breadcrumb %}Asistente de IA{% endblock %}
+{% block extra_head %}<script defer src="{% static 'js/ai_assistant.js' %}"></script>{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><span class="eyebrow">DEMOSTRACIÓN</span><h1>Asistente de IA</h1><p>Consulta un expediente ficticio o prepara un borrador para revisión.</p></div>
+</div>
+<div class="panel editor-form assistant-panel">
+  <div class="upload-warning"><span>!</span><p>Solo datos ficticios. El anonimizado automático es incompleto: revisa y corrige todo el texto antes de enviarlo a Google. No incluyas información real, personal ni confidencial.</p></div>
+  {% if not enabled %}<div class="form-alert" role="status">El envío a Gemini está desactivado. Es necesario configurar la clave y confirmar la facturación de pago del proyecto.</div>{% endif %}
+  <p class="assistant-notice">Las respuestas son generadas por IA, pueden contener errores y requieren revisión profesional. No se leen documentos ni se ejecutan acciones.</p>
+  {% if review_form %}
+    <h2>Revisa el envío a Google</h2>
+    <p class="assistant-notice">Edita el texto si es necesario. Se enviará exactamente lo que aparece aquí, junto con las instrucciones indicadas debajo.</p>
+    <form method="post">
+      {% csrf_token %}<input type="hidden" name="action" value="send">{{ review_form.matter }}{{ review_form.review_token }}
+      {% if review_form.non_field_errors %}<div class="form-alert" role="alert">{{ review_form.non_field_errors }}</div>{% endif %}
+      {% if review_form.matter.errors %}<div class="form-alert" role="alert">{{ review_form.matter.errors }}</div>{% endif %}
+      {% if review_form.review_token.errors %}<div class="form-alert" role="alert">La revisión no es válida. Prepara la consulta de nuevo.</div>{% endif %}
+      <div class="field">
+        <label for="{{ review_form.payload.id_for_label }}">{{ review_form.payload.label }}</label>
+        {{ review_form.payload }}<div class="field-error">{{ review_form.payload.errors }}</div>
+      </div>
+      <p class="assistant-notice"><strong>Instrucciones enviadas al modelo:</strong> {{ system_instruction }}</p>
+      <label class="assistant-confirm">{{ review_form.confirmed }} {{ review_form.confirmed.label }}</label>
+      <div class="field-error">{{ review_form.confirmed.errors }}</div>
+      <div class="form-actions"><a class="button button-secondary" href="{% url 'ai_assistant:home' %}{% if selected_matter %}?matter={{ selected_matter.pk }}{% endif %}">Cancelar</a><button class="button button-primary" type="submit">Enviar a Gemini</button></div>
+    </form>
+  {% else %}
+    <form method="post" id="assistant-question" data-session="{{ session_id }}" data-new-history="{% if new_history %}true{% else %}false{% endif %}">
+      {% csrf_token %}<input type="hidden" name="action" value="prepare">
+      {% if question_form.non_field_errors %}<div class="form-alert" role="alert">{{ question_form.non_field_errors }}</div>{% endif %}
+      <div class="form-stack">
+        <div class="field"><label for="{{ question_form.matter.id_for_label }}">{{ question_form.matter.label }}</label>{{ question_form.matter }}<div class="field-error">{{ question_form.matter.errors }}</div></div>
+        {{ question_form.history }}<div class="field-error">{{ question_form.history.errors }}</div>
+        <div id="assistant-history-container"{% if not new_history %} hidden{% endif %}>
+          <label>Conversación temporal</label>
+          <pre id="assistant-history">{{ question_form.history.value|default_if_none:"" }}</pre>
+          <button class="button button-secondary button-small" id="assistant-clear" type="button">Nueva conversación</button>
+        </div>
+        <noscript><p class="assistant-notice">Sin JavaScript, la conversación se pierde al recargar la página. <a href="{% url 'ai_assistant:home' %}">Iniciar una conversación nueva</a>.</p></noscript>
+        <p id="assistant-storage-warning" class="field-error" hidden>El navegador no permite conservar la conversación al recargar la página.</p>
+        <div class="field"><label for="{{ question_form.question.id_for_label }}">{{ question_form.question.label }}</label>{{ question_form.question }}<div class="field-error">{{ question_form.question.errors }}</div></div>
+      </div>
+      <div class="form-actions"><button class="button button-primary" type="submit">Preparar revisión</button></div>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}
