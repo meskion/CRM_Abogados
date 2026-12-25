@@ -8,12 +8,15 @@
   <title>{% block title %}CRM Jurídico{% endblock %} · LexVeltia</title>
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   <script defer src="{% static 'vendor/htmx.min.js' %}"></script>
+  <script defer src="{% static 'js/mobile_navigation.js' %}"></script>
   {% block extra_head %}{% endblock %}
 </head>
 <body>
   {% if user.is_authenticated %}
     <div class="app-shell">
-      <aside class="sidebar">
+      <button class="navigation-backdrop" type="button" aria-label="Cerrar menú" tabindex="-1"></button>
+      <aside class="sidebar" id="sidebar">
+        <button class="navigation-close" type="button" aria-label="Cerrar menú">✕</button>
         <a class="brand" href="{% if user.portal_account %}{% url 'portal:home' %}{% else %}{% url 'dashboard' %}{% endif %}">
           <span class="brand-mark">L</span>
           <span><strong>LexVeltia</strong><small>GESTIÓN JURÍDICA</small></span>
@@ -71,6 +74,7 @@
           <div class="mobile-brand"><span class="brand-mark">L</span><strong>LexVeltia</strong></div>
           <div class="breadcrumb">Despacho <span>/</span> <strong>{% block breadcrumb %}Resumen{% endblock %}</strong></div>
           <div class="topbar-right"><span class="demo-pill">DEMO · DATOS FICTICIOS</span></div>
+          <button class="navigation-toggle" type="button" aria-label="Abrir menú" aria-controls="sidebar" aria-expanded="false">☰</button>
         </header>
         {% if messages %}
           <div class="messages" role="status">
