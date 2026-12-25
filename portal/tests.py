@@ -72,14 +72,22 @@ class PortalTests(TestCase):
         self.assertNotContains(response, "Asunto ajeno")
         self.assertNotContains(response, "Nota interna")
         self.assertEqual(visitor.get(reverse("portal:matter", args=[self.matter.pk])).status_code, 200)
-        self.assertEqual(visitor.get(reverse("portal:matter", args=[self.other_matter.pk])).status_code, 404)
+        for matter_id in [self.other_matter.pk, 999999]:
+            self.assertRedirects(visitor.get(reverse("portal:matter", args=[matter_id])), reverse("portal:home"))
         for url in [
             reverse("dashboard"), reverse("clients:list"), reverse("matters:list"),
             reverse("documents:list"), reverse("agenda:tasks"), reverse("budgets:list"),
             reverse("correspondence:list"), reverse("portal:invite", args=[self.other_client.pk]),
         ]:
-            self.assertEqual(visitor.get(url).status_code, 403, url)
-        self.assertEqual(visitor.post(reverse("portal:invite", args=[self.other_client.pk])).status_code, 403)
+            with self.subTest(url=url):
+                self.assertRedirects(visitor.get(url), reverse("portal:home"))
+        self.assertRedirects(visitor.post(reverse("portal:invite", args=[self.other_client.pk])), reverse("portal:home"))
+        self.assertFalse(PortalAccount.objects.filter(client=self.other_client).exists())
+        self.assertRedirects(visitor.post(reverse("portal:toggle_access", args=[self.client_record.pk])), reverse("portal:home"))
+        account.user.refresh_from_db()
+        self.assertTrue(account.user.is_active)
+        self.assertRedirects(visitor.post(reverse("logout")), reverse("login"))
+        self.assertEqual(self.client.get(reverse("dashboard")).status_code, 200)
         self.assertContains(HttpClient().get(link), "no es válido o ha caducado", status_code=200)
 
     @patch("correspondence.services.resend.Emails.send", return_value={"id": "test-invitation"})

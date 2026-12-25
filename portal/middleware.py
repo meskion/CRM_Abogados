@@ -1,4 +1,5 @@
 from django.core.exceptions import PermissionDenied
+from django.shortcuts import redirect
 
 from .models import is_portal_user
 
@@ -14,4 +15,6 @@ class PortalIsolationMiddleware:
         if request.user.is_authenticated and is_portal_user(request.user):
             match = request.resolver_match
             if match.view_name not in {"portal:home", "portal:matter", "logout"}:
+                if hasattr(request.user, "portal_account"):
+                    return redirect("portal:home")
                 raise PermissionDenied

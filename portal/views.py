@@ -70,7 +70,9 @@ def home(request):
 def matter_detail(request, pk):
     if not hasattr(request.user, "portal_account"):
         raise PermissionDenied
-    matter = get_object_or_404(Matter, pk=pk, client=request.user.portal_account.client)
+    matter = Matter.objects.filter(pk=pk, client=request.user.portal_account.client).first()
+    if matter is None:
+        return redirect("portal:home")
     return render(request, "portal/matter.html", {"matter": matter})
 
 
