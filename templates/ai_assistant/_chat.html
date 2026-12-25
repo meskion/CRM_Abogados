@@ -1,0 +1,20 @@
+{% load static %}
+<div class="assistant-widget" id="assistant-widget" data-session="{{ assistant_session_id }}" data-matters-url="{% url 'ai_assistant:matters' %}" data-message-url="{% url 'ai_assistant:message' %}">
+  <button type="button" class="assistant-launch" id="assistant-launch" aria-label="Abrir asistente de IA" aria-expanded="false" aria-controls="assistant-chat">✦</button>
+  <section class="assistant-chat" id="assistant-chat" aria-label="Asistente de IA" hidden>
+    <header class="assistant-chat-header"><div><strong>Asistente de IA</strong><small>Solo datos ficticios</small></div><button type="button" class="assistant-close" aria-label="Cerrar asistente">✕</button></header>
+    <p class="assistant-chat-warning">Las respuestas pueden contener errores. Las tareas y eventos solicitados se guardan automáticamente. La pseudonimización es limitada: no utilices datos reales ni confidenciales.</p>
+    {% if not assistant_enabled %}<p class="assistant-chat-warning" role="status">Gemini está desactivado o no configurado.</p>{% endif %}
+    <label class="assistant-chat-label" for="assistant-matter">Expediente</label>
+    <select id="assistant-matter"><option value="">Selecciona un expediente</option></select>
+    <div class="assistant-transcript" id="assistant-transcript" role="log" aria-live="polite"></div>
+    <div class="assistant-controls"><button type="button" id="assistant-clear-chat">Nueva conversación</button></div>
+    <form id="assistant-chat-form">{% csrf_token %}
+      <label class="sr-only" for="assistant-message">Escribe una consulta</label>
+      <textarea id="assistant-message" maxlength="4000" rows="2" placeholder="Escribe una consulta..." required></textarea>
+      <button type="submit" class="button button-primary">Enviar</button>
+    </form>
+    <p class="assistant-chat-status" id="assistant-status" role="status"></p>
+  </section>
+</div>
+<script defer src="{% static 'js/ai_chat.js' %}"></script>

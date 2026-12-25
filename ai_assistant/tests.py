@@ -1,135 +1,268 @@
 import json
-from unittest.mock import patch
+import tempfile
+import uuid
+from io import BytesIO
+from unittest.mock import MagicMock, patch
 
+from asgiref.sync import async_to_sync
 from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client as HttpClient, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
+from fastmcp import Client
+from docx import Document as WordDocument
+from pypdf import PdfWriter
+from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
-from clients.models import Client
+from agenda.models import Event, Task
+from budgets.models import Budget, BudgetLine
+from clients.models import Client as ClientRecord
+from documents.models import Document
 from matters.models import Matter
 from portal.models import PortalAccount
 
-from .models import DailyUsage
-from .services import AssistantError, SYSTEM_INSTRUCTION, generate_response
+from .mcp_tools import build_server
+from .models import DailyUsage, ToolAction
+from .services import AssistantError, ChatError, chat, request_model
 
 
 @override_settings(GEMINI_API_KEY="test-key", GEMINI_PAID_TERMS_CONFIRMED=True)
 class AssistantTests(TestCase):
     def setUp(self):
         self.user = get_user_model().objects.create_user(username="employee", password="test-password")
-        self.client_record = Client.objects.create(
+        self.other = get_user_model().objects.create_user(username="other", password="test-password")
+        self.client_record = ClientRecord.objects.create(
             full_name="Alicia Ejemplo", email="alicia@example.test", phone="600123456",
             created_by=self.user, updated_by=self.user,
         )
         self.matter = Matter.objects.create(
-            reference="FAKE-123", title="Consulta de Alicia Ejemplo",
-            description="Alicia contactó por alicia@example.test o 600123456. DNI 12345678X.",
+            reference="FAKE-123", title="Consulta de Alicia Ejemplo", description="Correo alicia@example.test",
             client=self.client_record, created_by=self.user, updated_by=self.user,
         )
-        self.url = reverse("ai_assistant:home")
+        self.other_matter = Matter.objects.create(
+            reference="FAKE-456", title="Otro asunto", client=self.client_record,
+            created_by=self.user, updated_by=self.user,
+        )
         self.client.force_login(self.user)
+        self.url = reverse("ai_assistant:message")
 
-    def prepare(self, **kwargs):
-        data = {"action": "prepare", "matter": self.matter.pk, "question": "Resume el caso de Alicia."}
-        data.update(kwargs)
-        return self.client.post(self.url, data)
+    def call_tool(self, name, args, request_id=None):
+        async def run():
+            async with Client(build_server(self.user.pk, self.matter.pk, request_id or uuid.uuid4())) as client:
+                return await client.call_tool(name, args)
+        return async_to_sync(run)().data
 
-    def send(self, **kwargs):
-        token = self.prepare().context["review_form"].initial["review_token"]
-        data = {"action": "send", "matter": self.matter.pk, "payload": "Consulta revisada", "confirmed": "on", "review_token": token}
-        data.update(kwargs)
-        return self.client.post(self.url, data)
+    def test_scoped_read_and_anonymization(self):
+        result = self.call_tool("get_matter", {})
+        self.assertNotIn("Alicia", json.dumps(result))
+        self.assertNotIn("alicia@example.test", json.dumps(result))
+        self.assertNotIn("FAKE-123", json.dumps(result))
+        self.assertEqual(result["status"], "Abierto")
 
-    def test_preview_anonymizes_and_never_calls_provider(self):
-        with patch("ai_assistant.services.http.client.HTTPSConnection") as connection:
-            response = self.prepare()
-        connection.assert_not_called()
-        payload = response.context["review_form"].initial["payload"]
-        for value in ["Alicia", "Ejemplo", "alicia@example.test", "600123456", "12345678X", "FAKE-123"]:
-            self.assertNotIn(value, payload)
-        self.assertIn("[dato oculto]", payload)
-        self.assertIn("Abierto", payload)
-        self.assertContains(response, "Revisa el envío a Google")
-        self.assertIn("no-store", response.headers["Cache-Control"])
+    def test_tasks_are_scoped_validated_and_idempotent(self):
+        own = Task.objects.create(
+            title="Propia", matter=self.matter, assignee=self.user, due_date=timezone.localdate(),
+            created_by=self.user, updated_by=self.user,
+        )
+        other = Task.objects.create(
+            title="Ajena", matter=self.matter, assignee=self.other, due_date=timezone.localdate(),
+            created_by=self.other, updated_by=self.other,
+        )
+        outside = Task.objects.create(
+            title="Otro expediente", matter=self.other_matter, assignee=self.user, due_date=timezone.localdate(),
+            created_by=self.user, updated_by=self.user,
+        )
+        for task in (other, outside):
+            self.assertIn("error", self.call_tool("update_task", {"task_id": task.pk, "status": "completed"}))
+        self.assertIn("error", self.call_tool("update_task", {"task_id": own.pk, "status": "invalid"}))
+        self.assertEqual(self.call_tool("update_task", {"task_id": own.pk, "status": "completed"})["id"], own.pk)
+        own.refresh_from_db()
+        self.assertEqual(own.status, Task.Status.COMPLETED)
+        request_id = uuid.uuid4()
+        args = {"title": "Preparar escrito", "due_date": "2027-01-04"}
+        first = self.call_tool("create_task", args, request_id)
+        self.assertEqual(self.call_tool("create_task", args, request_id), first)
+        self.assertEqual(Task.objects.filter(title="Preparar escrito", assignee=self.user).count(), 1)
+        self.assertEqual(ToolAction.objects.filter(request_id=request_id).count(), 1)
 
-    def test_preview_redacts_history_and_requires_existing_matter(self):
-        response = self.prepare(history="Pregunta anterior sobre Alicia y otro@example.test.")
-        payload = response.context["review_form"].initial["payload"]
-        self.assertNotIn("Alicia", payload)
-        self.assertNotIn("otro@example.test", payload)
-        self.assertIn("matter", self.prepare(matter=999999).context["question_form"].errors)
+    def test_events_enforce_owner_and_form_validation(self):
+        self.assertIn("error", self.call_tool("create_event", {
+            "title": "Plazo", "kind": "deadline", "starts_at": "2027-01-04T10:00", "ends_at": "2027-01-04T11:00",
+        }))
+        result = self.call_tool("create_event", {
+            "title": "Cita", "kind": "appointment", "starts_at": "2027-01-04T10:00",
+        })
+        event = Event.objects.get(pk=result["id"])
+        self.assertEqual(event.assignee, self.user)
+        self.assertIn("error", self.call_tool("update_event", {"event_id": event.pk, "ends_at": "2027-01-04T09:00"}))
+
+    def test_documents_only_from_selected_matter_and_missing_file(self):
+        document = Document.objects.create(
+            client=self.client_record, matter=self.matter, title="Prueba", original_filename="prueba.txt",
+            file="documents/archivo-que-no-existe.txt", uploaded_by=self.user,
+        )
+        self.assertIn("error", self.call_tool("read_document", {"document_id": document.pk}))
+        document.matter = self.other_matter
+        document.save()
+        self.assertIn("no encontrado", self.call_tool("read_document", {"document_id": document.pk})["error"])
+
+    def test_extracts_supported_documents_and_indicates_unreadable_pdf(self):
+        word = WordDocument()
+        word.add_paragraph("Texto de Alicia Ejemplo")
+        word_bytes = BytesIO()
+        word.save(word_bytes)
+        pdf = PdfWriter()
+        page = pdf.add_blank_page(width=100, height=100)
+        page[NameObject("/Resources")] = DictionaryObject({
+            NameObject("/Font"): DictionaryObject({NameObject("/F1"): DictionaryObject({
+                NameObject("/Type"): NameObject("/Font"), NameObject("/Subtype"): NameObject("/Type1"),
+                NameObject("/BaseFont"): NameObject("/Helvetica"),
+            })}),
+        })
+        stream = DecodedStreamObject()
+        stream.set_data(b"BT /F1 12 Tf 10 50 Td (Texto de Alicia Ejemplo) Tj ET")
+        page[NameObject("/Contents")] = pdf._add_object(stream)
+        pdf_bytes = BytesIO()
+        pdf.write(pdf_bytes)
+        cases = [
+            ("prueba.txt", b"Texto de Alicia Ejemplo", True),
+            ("prueba.docx", word_bytes.getvalue(), True),
+            ("prueba.eml", b"Content-Type: text/plain; charset=utf-8\r\n\r\nTexto de Alicia Ejemplo", True),
+            ("prueba.pdf", pdf_bytes.getvalue(), True),
+            ("prueba.doc", b"no compatible", False),
+        ]
+        with tempfile.TemporaryDirectory() as directory, self.settings(MEDIA_ROOT=directory):
+            for name, content, readable in cases:
+                document = Document.objects.create(
+                    client=self.client_record, matter=self.matter, title="Prueba", original_filename=name,
+                    file=SimpleUploadedFile(name, content), uploaded_by=self.user,
+                )
+                result = self.call_tool("read_document", {"document_id": document.pk})
+                if readable:
+                    self.assertIn("Texto de", result["text"])
+                    self.assertNotIn("Alicia", result["text"])
+                else:
+                    self.assertIn("error", result)
+
+    def test_related_data_limits_budget_lines_and_long_text(self):
+        budget = Budget.objects.create(
+            client=self.client_record, matter=self.matter, notes="x" * 800,
+            created_by=self.user, updated_by=self.user,
+        )
+        BudgetLine.objects.bulk_create([
+            BudgetLine(budget=budget, description=f"Concepto {index}", quantity=1, unit_price=10)
+            for index in range(21)
+        ])
+        result = self.call_tool("list_related", {})
+        self.assertEqual(len(result["budgets"][0]["lines"]), 20)
+        self.assertTrue(result["budgets"][0]["lines_truncated"])
+        self.assertIn("[texto truncado]", result["budgets"][0]["notes"])
+        self.assertIn("20 líneas", result["limits"])
+
+    def test_widget_is_outside_mobile_sidebar(self):
+        response = self.client.get(reverse("dashboard"))
+        html = response.content.decode()
+        self.assertGreater(html.index('id="assistant-widget"'), html.index("</aside>"))
+
+    @patch("ai_assistant.services.request_model")
+    def test_chat_uses_actual_mcp_tools_and_reports_completed_actions(self, model):
+        model.side_effect = [
+            ({"role": "model", "parts": [{"functionCall": {
+                "name": "create_task", "args": {"title": "Llamar", "due_date": "2027-01-04"},
+            }}]}, "STOP"),
+            ({"role": "model", "parts": [{"text": "Tarea creada."}]}, "STOP"),
+        ]
+        result = chat(self.user.pk, self.matter, uuid.uuid4(), "Crea una tarea", [])
+        self.assertEqual(result["answer"], "Tarea creada.")
+        self.assertEqual(result["actions"][0]["action"], "tarea creada")
+        self.assertTrue(Task.objects.filter(title="Llamar", assignee=self.user).exists())
+        declarations = model.call_args_list[0].args[1]
+        self.assertIn("get_matter", [item["name"] for item in declarations])
+
+    @patch("ai_assistant.services.request_model")
+    def test_action_is_reported_when_followup_model_request_fails(self, model):
+        model.side_effect = [
+            ({"role": "model", "parts": [{"functionCall": {
+                "name": "create_task", "args": {"title": "Llamar", "due_date": "2027-01-04"},
+            }}]}, "STOP"),
+            AssistantError("Proveedor no disponible."),
+        ]
+        with self.assertRaises(ChatError) as error:
+            chat(self.user.pk, self.matter, uuid.uuid4(), "Crea una tarea", [])
+        self.assertEqual(error.exception.actions[0]["action"], "tarea creada")
+
+    @patch("ai_assistant.services.request_model")
+    def test_action_is_reported_after_unexpected_followup_error(self, model):
+        model.side_effect = [
+            ({"role": "model", "parts": [{"functionCall": {
+                "name": "create_task", "args": {"title": "Preparar", "due_date": "2027-01-04"},
+            }}]}, "STOP"),
+            RuntimeError("error ficticio"),
+        ]
+        with self.assertRaises(ChatError) as error:
+            chat(self.user.pk, self.matter, uuid.uuid4(), "Crea una tarea", [])
+        self.assertEqual(error.exception.actions[0]["action"], "tarea creada")
 
     @patch("ai_assistant.services.http.client.HTTPSConnection")
-    def test_send_only_reviewed_text_and_keep_history_in_page(self, connection):
-        result = connection.return_value.getresponse.return_value
-        result.status = 200
-        result.read.return_value = json.dumps({
-            "candidates": [{"finishReason": "STOP", "content": {"parts": [{"text": "Borrador de ejemplo"}]}}],
-        }).encode()
-        response = self.send(payload="Texto editado y revisado")
-        self.assertContains(response, "Borrador de ejemplo")
-        history = response.context["question_form"].initial["history"]
-        self.assertIn("Texto editado y revisado", history)
-        self.assertIn("Borrador de ejemplo", history)
-        request = connection.return_value.request.call_args
-        body = json.loads(request.kwargs["body"])
-        self.assertEqual(body["contents"][0]["parts"][0]["text"], "Texto editado y revisado")
-        self.assertEqual(body["systemInstruction"]["parts"][0]["text"], SYSTEM_INSTRUCTION)
+    def test_provider_disabled_and_quota(self, connection):
+        with self.settings(GEMINI_PAID_TERMS_CONFIRMED=False):
+            with self.assertRaises(AssistantError):
+                request_model([], [])
+        connection.assert_not_called()
+        DailyUsage.objects.create(date=timezone.localdate(), attempts=500)
+        with self.assertRaises(AssistantError):
+            request_model([], [])
+        connection.assert_not_called()
+
+    @patch("ai_assistant.services.http.client.HTTPSConnection")
+    def test_gemini_roundtrip_sends_only_pseudonymized_tool_results(self, connection):
+        first = MagicMock(status=200)
+        first.read.return_value = json.dumps({"candidates": [{"finishReason": "STOP", "content": {
+            "role": "model", "parts": [{"functionCall": {"name": "get_matter", "args": {}}}],
+        }}]}).encode()
+        second = MagicMock(status=200)
+        second.read.return_value = json.dumps({"candidates": [{"finishReason": "STOP", "content": {
+            "role": "model", "parts": [{"text": "El asunto está abierto."}],
+        }}]}).encode()
+        connection.return_value.getresponse.side_effect = [first, second]
+        result = chat(self.user.pk, self.matter, uuid.uuid4(), "Resume el caso de Alicia", [])
+        self.assertIn("abierto", result["answer"])
+        requests = connection.return_value.request.call_args_list
+        self.assertEqual(len(requests), 2)
+        body = json.loads(requests[1].kwargs["body"])
         self.assertNotIn("Alicia", json.dumps(body))
-        self.assertEqual(DailyUsage.objects.get(date=timezone.localdate()).attempts, 1)
+        self.assertNotIn("alicia@example.test", json.dumps(body))
+        self.assertEqual(DailyUsage.objects.get().attempts, 2)
 
-    @patch("ai_assistant.services.http.client.HTTPSConnection")
-    def test_missing_confirmation_and_invalid_matter_never_call_provider(self, connection):
-        self.assertContains(self.send(confirmed=""), "obligatorio")
-        self.assertIn("matter", self.send(matter=999999).context["review_form"].errors)
-        self.assertContains(self.send(review_token="alterado"), "no es válida")
-        connection.assert_not_called()
-        self.assertFalse(DailyUsage.objects.exists())
+    @patch("ai_assistant.views.chat")
+    def test_message_uses_signed_history_bound_to_user_and_matter(self, mocked_chat):
+        mocked_chat.return_value = {"answer": "Respuesta ficticia.", "actions": []}
+        data = {"matter": self.matter.pk, "question": "Pregunta de Alicia", "request_id": str(uuid.uuid4())}
+        response = self.client.post(self.url, json.dumps(data), content_type="application/json")
+        self.assertEqual(response.status_code, 200)
+        token = response.json()["history"]
+        data.update({"matter": self.other_matter.pk, "history": token})
+        self.assertEqual(self.client.post(self.url, json.dumps(data), content_type="application/json").status_code, 400)
+        data.update({"matter": self.matter.pk})
+        self.assertEqual(self.client.post(self.url, json.dumps(data), content_type="application/json").status_code, 200)
+        history = mocked_chat.call_args.args[-1]
+        self.assertNotIn("Alicia", json.dumps(history))
 
-    @override_settings(GEMINI_PAID_TERMS_CONFIRMED=False)
-    @patch("ai_assistant.services.http.client.HTTPSConnection")
-    def test_disabled_without_paid_confirmation(self, connection):
-        self.assertContains(self.client.get(self.url), "desactivado")
-        self.assertContains(self.send(), "desactivado")
-        self.assertFalse(DailyUsage.objects.exists())
-        connection.assert_not_called()
-
-    @override_settings(GEMINI_API_KEY="")
-    @patch("ai_assistant.services.http.client.HTTPSConnection")
-    def test_disabled_without_key(self, connection):
-        self.assertContains(self.send(), "desactivado")
-        self.assertFalse(DailyUsage.objects.exists())
-        connection.assert_not_called()
-
-    @patch("ai_assistant.services.http.client.HTTPSConnection")
-    def test_daily_limit_counts_failed_attempts_and_blocks_twenty_first(self, connection):
-        connection.return_value.getresponse.return_value.status = 429
-        DailyUsage.objects.create(date=timezone.localdate(), attempts=19)
-        self.assertContains(self.send(), "no ha aceptado")
-        self.assertEqual(DailyUsage.objects.get().attempts, 20)
-        self.assertContains(self.send(), "límite global")
-        self.assertEqual(connection.call_count, 1)
-
-    @patch("ai_assistant.services.http.client.HTTPSConnection")
-    def test_provider_failure_and_malformed_response_are_explicit(self, connection):
-        connection.return_value.request.side_effect = TimeoutError()
-        with self.assertRaises(AssistantError):
-            generate_response("texto ficticio")
-        connection.return_value.request.side_effect = None
-        result = connection.return_value.getresponse.return_value
-        result.status = 200
-        result.read.return_value = b'{"candidates": []}'
-        with self.assertRaises(AssistantError):
-            generate_response("texto ficticio")
-
-    def test_login_portal_and_csrf_protections(self):
+    def test_endpoints_require_login_csrf_and_exclude_portal(self):
         visitor = HttpClient(enforce_csrf_checks=True)
-        self.assertRedirects(visitor.get(self.url), f"{reverse('login')}?next={self.url}")
+        self.assertEqual(visitor.get(reverse("ai_assistant:matters")).status_code, 302)
         visitor.force_login(self.user)
-        self.assertEqual(visitor.post(self.url, {"action": "send"}).status_code, 403)
+        self.assertEqual(visitor.post(self.url, data="{}", content_type="application/json").status_code, 403)
         portal_user = get_user_model().objects.create_user(username="portal")
         PortalAccount.objects.create(user=portal_user, client=self.client_record, email="alicia@example.test")
         visitor.force_login(portal_user)
-        self.assertRedirects(visitor.get(self.url), reverse("portal:home"))
-        self.assertFalse(DailyUsage.objects.exists())
+        self.assertRedirects(visitor.get(reverse("ai_assistant:matters")), reverse("portal:home"))
+        with self.assertRaises(PermissionError):
+            async_to_sync(self._portal_tool)(portal_user.pk)
+
+    async def _portal_tool(self, user_id):
+        async with Client(build_server(user_id, self.matter.pk, uuid.uuid4())) as client:
+            result = await client.call_tool("get_matter", {}, raise_on_error=False)
+            if result.is_error:
+                raise PermissionError

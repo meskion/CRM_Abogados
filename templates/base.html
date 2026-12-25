@@ -50,9 +50,6 @@
           <a href="{% url 'correspondence:list' %}" class="{% if request.resolver_match.app_name == 'correspondence' %}active{% endif %}">
             <span class="nav-icon">✉</span> Correos
           </a>
-          <a href="{% url 'ai_assistant:home' %}" class="{% if request.resolver_match.app_name == 'ai_assistant' %}active{% endif %}">
-            <span class="nav-icon">✦</span> Asistente de IA
-          </a>
           {% if user.is_staff %}
           <a href="{% url 'accounts:user_list' %}" aria-label="Administración" title="Administración" class="{% if request.resolver_match.app_name == 'accounts' %}active{% endif %}">
             <span class="nav-icon">⚙</span> Administración
@@ -92,6 +89,7 @@
         </section>
       </main>
     </div>
+    {% if not user.portal_account %}{% include "ai_assistant/_chat.html" %}{% endif %}
   {% else %}
     <main class="auth-shell">
       {% if messages %}

@@ -21,7 +21,7 @@ La aplicación permite:
 - Crear y editar presupuestos ficticios compartidos, vinculados a un cliente y opcionalmente a un expediente, con conceptos, IVA y vista para imprimir.
 - Invitar a un cliente al portal, recuperar su acceso y consultar solo la referencia, el título y el estado de sus propios expedientes.
 - Enviar correos de texto a destinatarios autorizados y consultar los recibidos, con asociación manual a clientes y expedientes y reenvío opcional.
-- Consultar un expediente ficticio y generar borradores con Gemini, previa revisión del texto que se enviará al proveedor.
+- Consultar expedientes ficticios y generar borradores con Gemini desde un chat flotante; crear o modificar tareas y eventos propios mediante herramientas MCP.
 
 Se admiten archivos PDF, Word, TXT y EML de hasta 10 MB.
 
@@ -111,7 +111,6 @@ Configura las variables en el entorno del servidor o en Render; Django no carga 
 | `MAIL_FORWARD_TO` | Buzón opcional para reenviar el texto recibido; también debe figurar en la lista autorizada. |
 | `PUBLIC_BASE_URL` | Origen público de la aplicación para los enlaces de acceso, sin ruta ni barra final. En Render debe comenzar por `https://`. |
 
-Con `onboarding@resend.dev` y sin dominio propio, Resend restringe las pruebas al correo de la cuenta y a sus direcciones de prueba compatibles. Para enviar a otros destinatarios es necesario [verificar un dominio propio](https://resend.com/docs/dashboard/domains/introduction). No es necesario disponer de dominio para experimentar con la [dirección de recepción `resend.app`](https://resend.com/docs/dashboard/receiving/introduction) de la cuenta.
 
 Para activar la recepción:
 
@@ -128,11 +127,13 @@ En Render Free el servicio puede dormirse y tardar en responder al webhook. Rese
 
 ## Asistente de IA
 
-El asistente está disponible para empleados y administradores, no para clientes del portal. Permite seleccionar un expediente, hacer consultas y pedir borradores. No lee documentos, correos, tareas ni otros expedientes y no modifica registros ni envía comunicaciones. Las respuestas son generadas por IA y pueden contener errores: comprueba los hechos y revisa profesionalmente cualquier borrador.
+El asistente está disponible para empleados y administradores desde el botón flotante, no para clientes del portal. Selecciona un expediente antes de consultar o pedir un borrador. El modelo puede consultar sus datos, presupuestos, documentos, tareas del despacho y eventos asignados al usuario. Puede crear y modificar tareas y eventos propios **automáticamente**, sin confirmación posterior; no elimina registros ni envía correos. Los permisos se aplican en el servidor y las acciones ejecutadas se muestran en el chat. Las respuestas y cambios pueden contener errores: revísalos siempre.
 
-**Solo datos ficticios.** La preparación oculta el nombre conocido del cliente, su correo y teléfono, la referencia del expediente y algunos patrones reconocibles. Esta pseudonimización es limitada: puede no detectar otros nombres, direcciones o datos personales. Antes de cada envío hay que revisar y, si hace falta, editar el texto completo y confirmar que es ficticio. Se envían a Google ese texto y las instrucciones de sistema mostradas en la pantalla; la clave permanece en el servidor. No introduzcas datos reales ni confidenciales.
+**Solo datos ficticios.** Las consultas y los resultados de herramientas se envían a Google sin revisión previa. Se ocultan el nombre conocido del cliente, su correo y teléfono, la referencia del expediente y algunos patrones reconocibles, pero la pseudonimización es incompleta y puede no detectar otros nombres, direcciones o datos personales. No introduzcas datos reales ni confidenciales. El contenido de un documento podría incluir instrucciones engañosas para la IA; al estar habilitadas las acciones automáticas, revisa los cambios y utiliza exclusivamente archivos ficticios y de confianza.
 
-La conversación se conserva en `sessionStorage` del navegador, separada por sesión y expediente, hasta cerrar la pestaña; puede borrarse con «Nueva conversación». El servidor no guarda los mensajes en la base de datos. Las respuestas pueden reenviarse como contexto en la siguiente consulta y deben revisarse de nuevo. Sin JavaScript la conversación se pierde al recargar la página. No utilices navegadores compartidos para información sensible.
+La conversación se conserva en `sessionStorage` del navegador, separada por sesión y expediente, hasta cerrar la pestaña; puede borrarse con «Nueva conversación». Los mensajes no se guardan en la base de datos, aunque sí se conservan identificadores de acciones para evitar duplicados al reintentar una misma consulta. El chat requiere JavaScript. No utilices navegadores compartidos para información sensible.
+
+Las herramientas MCP se ejecutan dentro de la aplicación mediante FastMCP, sin abrir un servidor MCP público. Pueden leer TXT UTF-8, EML de texto, DOCX y PDF con texto; no realizan OCR ni leen DOC antiguo o archivos protegidos. Se leen hasta 20 páginas de PDF y 12.000 caracteres por documento, y se indica si se recortan. Las listas están limitadas y los archivos efímeros de Render pueden haber desaparecido.
 
 ### Configuración y costes
 
@@ -145,7 +146,7 @@ Configura en Render o en el entorno del servidor, sin compartir ni guardar la cl
 | `GEMINI_API_KEY` | Clave privada de la API de Gemini. |
 | `GEMINI_PAID_TERMS_CONFIRMED` | Pon `true` solo tras verificar que el proyecto tiene facturación activa y cumple las condiciones de Google. Sin esta confirmación no se envían consultas. |
 
-Se usa la API HTTPS de Gemini con `gemini-3.1-flash-lite`, sin dependencias adicionales. El modelo y sus [precios](https://ai.google.dev/gemini-api/docs/pricing) pueden cambiar. La aplicación admite un máximo global de **20 intentos diarios**, incluidos los fallidos, calculados con la fecha de Madrid y compartidos por todos los usuarios y procesos que utilicen la misma base de datos. La cuota se reinicia al cambiar de día o si se pierde la base de datos descartable. Este límite no garantiza un coste cero ni limita otros usos de la misma clave; configura los controles correspondientes en Google Cloud.
+Se usa la API HTTPS de Gemini con `gemini-3.1-flash-lite`, FastMCP y lectores de documentos. El modelo y sus [precios](https://ai.google.dev/gemini-api/docs/pricing) pueden cambiar. La aplicación admite un máximo global de **500 intentos diarios**, incluidos los fallidos, calculados con la fecha de Madrid y compartidos por todos los usuarios y procesos que utilicen la misma base de datos. Una consulta puede requerir hasta tres llamadas a Gemini. La cuota se reinicia al cambiar de día o si se pierde la base de datos descartable. Este límite no garantiza un coste cero ni limita otros usos de la misma clave; configura los controles correspondientes en Google Cloud.
 
 ## Vista previa en Render
 

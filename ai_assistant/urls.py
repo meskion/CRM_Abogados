@@ -4,4 +4,8 @@ from . import views
 
 
 app_name = "ai_assistant"
-urlpatterns = [path("", views.assistant, name="home")]
+urlpatterns = [
+    path("", views.assistant, name="home"),
+    path("matters/", views.matters, name="matters"),
+    path("message/", views.message, name="message"),
+]

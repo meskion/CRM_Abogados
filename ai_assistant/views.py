@@ -1,68 +1,79 @@
-from django.conf import settings
+import json
+import uuid
+
 from django.contrib.auth.decorators import login_required
 from django.core import signing
-from django.shortcuts import render
-from django.utils.crypto import salted_hmac
+from django.http import JsonResponse
+from django.shortcuts import redirect
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_GET, require_POST
 
-from .forms import QuestionForm, ReviewForm
-from .services import AssistantError, SYSTEM_INSTRUCTION, generate_response, prepare_payload
+from matters.models import Matter
+from portal.models import is_portal_user
+
+from .services import ChatError, anonymize, chat
 
 
-REVIEW_SALT = "ai-assistant-review"
+HISTORY_SALT = "ai-assistant-chat-history"
 
 
-def session_identifier(request):
-    if not request.session.session_key:
-        request.session.create()
-    return salted_hmac("ai-assistant-session", request.session.session_key).hexdigest()
+@login_required
+def assistant(request):
+    return redirect("dashboard")
 
 
 @never_cache
 @login_required
-@require_http_methods(["GET", "POST"])
-def assistant(request):
-    context = {
-        "session_id": session_identifier(request),
-        "system_instruction": SYSTEM_INSTRUCTION,
-        "enabled": bool(settings.GEMINI_API_KEY and settings.GEMINI_PAID_TERMS_CONFIRMED),
-    }
-    action = request.POST.get("action") if request.method == "POST" else None
-    if action == "prepare":
-        question_form = QuestionForm(request.POST)
-        if question_form.is_valid():
-            matter = question_form.cleaned_data["matter"]
-            payload = prepare_payload(matter, question_form.cleaned_data["question"], question_form.cleaned_data["history"])
-            if len(payload) <= 20000:
-                token = signing.dumps({"user": request.user.pk, "matter": matter.pk}, salt=REVIEW_SALT)
-                context["review_form"] = ReviewForm(initial={"matter": matter, "payload": payload, "review_token": token})
-                context["selected_matter"] = matter
-            else:
-                question_form.add_error(None, "La conversación es demasiado larga. Inicia una nueva consulta.")
-        context["question_form"] = question_form
-    elif action == "send":
-        review_form = ReviewForm(request.POST)
-        if review_form.is_valid():
-            matter = review_form.cleaned_data["matter"]
-            payload = review_form.cleaned_data["payload"]
-            try:
-                token = signing.loads(review_form.cleaned_data["review_token"], salt=REVIEW_SALT, max_age=3600)
-                if token != {"user": request.user.pk, "matter": matter.pk}:
-                    raise signing.BadSignature
-                answer = generate_response(payload)
-            except signing.BadSignature:
-                review_form.add_error(None, "La revisión ha caducado o no es válida. Prepara la consulta de nuevo.")
-            except AssistantError as error:
-                review_form.add_error(None, str(error))
-            else:
-                history = f"{payload}\n\nRespuesta generada:\n{answer}"
-                context["question_form"] = QuestionForm(initial={"matter": matter, "history": history})
-                context["selected_matter"] = matter
-                context["new_history"] = True
-        if "question_form" not in context:
-            context["review_form"] = review_form
-            context["selected_matter"] = review_form.cleaned_data.get("matter")
-    else:
-        context["question_form"] = QuestionForm(initial={"matter": request.GET.get("matter")})
-    return render(request, "ai_assistant/home.html", context)
+@require_GET
+def matters(request):
+    if is_portal_user(request.user):
+        return JsonResponse({"error": "Acceso no autorizado."}, status=403)
+    entries = Matter.objects.order_by("reference").values("id", "reference", "title")
+    return JsonResponse({"matters": list(entries)})
+
+
+@never_cache
+@login_required
+@require_POST
+def message(request):
+    if is_portal_user(request.user):
+        return JsonResponse({"error": "Acceso no autorizado."}, status=403)
+    try:
+        if len(request.body) > 40000:
+            raise ValueError
+        data = json.loads(request.body)
+        if not isinstance(data, dict):
+            raise ValueError
+        matter_id = int(data["matter"])
+        request_id = uuid.UUID(data["request_id"])
+        question = data["question"]
+        if not isinstance(question, str) or not question.strip() or len(question) > 4000:
+            raise ValueError
+        token = data.get("history", "")
+        if not isinstance(token, str) or len(token) > 30000:
+            raise ValueError
+        history_data = signing.loads(token, salt=HISTORY_SALT, max_age=4 * 60 * 60) if token else None
+        if history_data and (history_data.get("user") != request.user.pk or history_data.get("matter") != matter_id):
+            raise ValueError
+        history = history_data["messages"] if history_data else []
+    except (ValueError, KeyError, TypeError, signing.BadSignature, AttributeError):
+        return JsonResponse({"error": "La consulta o el historial no son válidos. Inicia una nueva conversación."}, status=400)
+
+    matter = Matter.objects.select_related("client").filter(pk=matter_id).first()
+    if matter is None:
+        return JsonResponse({"error": "El expediente seleccionado no existe."}, status=404)
+    try:
+        result = chat(request.user.pk, matter, request_id, question, history)
+    except ChatError as error:
+        return JsonResponse({"error": str(error), "actions": error.actions}, status=503)
+    history.extend([
+        {"role": "user", "text": anonymize(question, matter)},
+        {"role": "model", "text": result["answer"]},
+    ])
+    while len(history) > 12 or sum(len(item["text"]) for item in history) > 16000:
+        history = history[2:]
+    result["history"] = signing.dumps(
+        {"user": request.user.pk, "matter": matter_id, "messages": history},
+        salt=HISTORY_SALT, compress=True,
+    )
+    return JsonResponse(result)
