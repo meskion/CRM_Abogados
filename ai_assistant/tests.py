@@ -1,6 +1,7 @@
 import json
 import tempfile
 import uuid
+from datetime import datetime, timezone as datetime_timezone
 from io import BytesIO
 from unittest.mock import MagicMock, patch
 
@@ -214,6 +215,32 @@ class AssistantTests(TestCase):
         with self.assertRaises(AssistantError):
             request_model([], [])
         connection.assert_not_called()
+
+    @override_settings(TIME_ZONE="Europe/Madrid")
+    @patch("ai_assistant.services.http.client.HTTPSConnection")
+    def test_model_receives_fresh_local_datetime_for_relative_dates(self, connection):
+        response = MagicMock(status=200)
+        response.read.return_value = json.dumps({"candidates": [{"finishReason": "STOP", "content": {
+            "role": "model", "parts": [{"text": "De acuerdo."}],
+        }}]}).encode()
+        connection.return_value.getresponse.return_value = response
+        instants = [
+            datetime(2026, 12, 31, 22, 59, tzinfo=datetime_timezone.utc),
+            datetime(2026, 12, 31, 23, 1, tzinfo=datetime_timezone.utc),
+            datetime(2027, 6, 1, 10, 0, tzinfo=datetime_timezone.utc),
+        ]
+        with patch("ai_assistant.services.timezone.now", side_effect=instants):
+            for _ in instants:
+                request_model([{"role": "user", "parts": [{"text": "Crea una tarea para mañana"}]}], [])
+        bodies = [json.loads(call.kwargs["body"]) for call in connection.return_value.request.call_args_list]
+        instructions = [body["systemInstruction"]["parts"][0]["text"] for body in bodies]
+        for instruction, expected in zip(instructions, (
+            "2026-12-31T23:59:00+01:00",
+            "2027-01-01T00:01:00+01:00",
+            "2027-06-01T12:00:00+02:00",
+        )):
+            self.assertIn(expected, instruction)
+            self.assertIn("Europe/Madrid", instruction)
 
     @patch("ai_assistant.services.http.client.HTTPSConnection")
     def test_gemini_roundtrip_sends_only_pseudonymized_tool_results(self, connection):

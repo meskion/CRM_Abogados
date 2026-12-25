@@ -49,14 +49,19 @@ def request_model(contents, declarations):
     if not settings.GEMINI_API_KEY or not settings.GEMINI_PAID_TERMS_CONFIRMED:
         raise AssistantError("El asistente está desactivado o no tiene configurada la clave de Gemini.")
 
-    today = timezone.localdate()
+    current_time = timezone.localtime()
+    today = current_time.date()
     DailyUsage.objects.get_or_create(date=today)
     updated = DailyUsage.objects.filter(date=today, attempts__lt=DAILY_LIMIT).update(attempts=F("attempts") + 1)
     if not updated:
         raise AssistantError("Se ha alcanzado el límite global de {} consultas de hoy.".format(DAILY_LIMIT))
 
     body = json.dumps({
-        "systemInstruction": {"parts": [{"text": SYSTEM_INSTRUCTION}]},
+        "systemInstruction": {"parts": [{"text": (
+            f"{SYSTEM_INSTRUCTION} Fecha y hora actuales: {current_time.isoformat(timespec='seconds')} "
+            f"({timezone.get_current_timezone_name()}). Usa esta referencia para interpretar fechas y horas "
+            "relativas al responder o utilizar herramientas; pide aclaraciones si faltan datos necesarios."
+        )}]},
         "contents": contents,
         "tools": [{"functionDeclarations": declarations}],
         "generationConfig": {"maxOutputTokens": 1024},
