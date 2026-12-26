@@ -3,12 +3,14 @@ import tempfile
 import uuid
 from datetime import datetime, timezone as datetime_timezone
 from io import BytesIO
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from asgiref.sync import async_to_sync
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import Client as HttpClient, TestCase, override_settings
+from django.core.management import call_command
+from django.test import Client as HttpClient, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 from fastmcp import Client
@@ -26,6 +28,20 @@ from portal.models import PortalAccount
 from .mcp_tools import build_server
 from .models import DailyUsage, ToolAction
 from .services import AssistantError, ChatError, chat, request_model
+
+
+class AssistantStaticFilesTests(SimpleTestCase):
+    def test_production_collectstatic_includes_chat_libraries(self):
+        storages = {
+            "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+            "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+        }
+        with tempfile.TemporaryDirectory() as directory, self.settings(STATIC_ROOT=directory, STORAGES=storages):
+            call_command("collectstatic", interactive=False, verbosity=0)
+            manifest = json.loads((Path(directory) / "staticfiles.json").read_text(encoding="utf-8"))
+            for name in ("vendor/marked.umd.js", "vendor/purify.min.js", "js/ai_chat.js"):
+                self.assertIn(name, manifest["paths"])
+                self.assertTrue((Path(directory) / manifest["paths"][name]).is_file())
 
 
 @override_settings(GEMINI_API_KEY="test-key", GEMINI_PAID_TERMS_CONFIRMED=True)

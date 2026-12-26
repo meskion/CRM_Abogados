@@ -92,4 +92,3 @@ ${e}</tr>
 Please report this to https://github.com/markedjs/marked.`;if(e){let i="<p>An error occurred:</p><pre>"+H(s,!0)+"</pre>";return n?Promise.resolve(i):i}try{r.message=s}catch{}if(n)return Promise.reject(r);throw r}}};var pe=new be;function C(o,e){return pe.parse(o,e)}function Sr(o,e){return pe.parseInline(o,e)}C.options=C.setOptions=function(o){return pe.setOptions(o),C.defaults=pe.defaults,Qe(C.defaults),C};C.getDefaults=le;C.defaults=j;function on(...o){return pe.use(...o),C.defaults=pe.defaults,Qe(C.defaults),C}C.use=on;C.walkTokens=function(o,e){return pe.walkTokens(o,e)};C.parseInline=Sr;C.Parser=B;C.parser=B.parse;C.Renderer=W;C.TextRenderer=X;C.Lexer=M;C.lexer=M.lex;C.Tokenizer=w;C.Hooks=Z;C.parse=C;var Cr=C.options,Ir=C.setOptions,_r=C.walkTokens,Lr=C.parseInline,Er=C,Ar=B.parse,$r=M.lex;
 
 if(__exports != exports)module.exports = exports;return module.exports}));
-//# sourceMappingURL=marked.umd.js.map
