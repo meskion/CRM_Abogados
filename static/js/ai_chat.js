@@ -18,9 +18,13 @@
   let messages = [];
   let history = "";
 
-  function showMessage(label, text) {
+  function showMessage(message) {
+    const {label} = message;
+    const text = message.draft
+      ? `Para: ${message.draft.recipient}\nAsunto: ${message.draft.subject}\n\n${message.draft.body}`
+      : message.text;
     const item = document.createElement("div");
-    const type = label === "Tú" ? "user" : label === "Acción" ? "action" : "reply";
+    const type = label === "Tú" ? "user" : label === "Acción" || label === "Correo pendiente" ? "action" : "reply";
     item.className = `assistant-message assistant-message--${type}`;
     const heading = document.createElement("strong");
     heading.className = "assistant-message-label";
@@ -46,13 +50,36 @@
       }
     }
     item.append(heading, content);
+    if (message.draft) {
+      const controls = document.createElement("div");
+      controls.className = "assistant-draft-controls";
+      const confirm = document.createElement("button");
+      confirm.type = "button";
+      confirm.textContent = "Confirmar envío";
+      confirm.disabled = busy;
+      confirm.addEventListener("click", () => confirmEmail(message));
+      const cancel = document.createElement("button");
+      cancel.type = "button";
+      cancel.textContent = "Descartar";
+      cancel.disabled = busy;
+      cancel.addEventListener("click", () => {
+        if (busy) return;
+        delete message.draft;
+        message.label = "Acción";
+        message.text = "Borrador descartado; no se ha enviado el correo.";
+        displayMessages();
+        save();
+      });
+      controls.append(confirm, cancel);
+      item.append(controls);
+    }
     transcript.append(item);
     transcript.scrollTop = transcript.scrollHeight;
   }
 
   function displayMessages() {
     transcript.replaceChildren();
-    messages.forEach(item => showMessage(item.label, item.text));
+    messages.forEach(showMessage);
   }
 
   function save() {
@@ -125,6 +152,36 @@
     displayMessages(); save();
   });
 
+  async function confirmEmail(message) {
+    if (busy || !message.draft) return;
+    busy = true; submit.disabled = true; matter.disabled = true; status.textContent = "Enviando correo…";
+    displayMessages();
+    try {
+      const response = await fetch(widget.dataset.confirmEmailUrl, {
+        method: "POST", credentials: "same-origin",
+        headers: {"Content-Type": "application/json", "X-CSRFToken": csrf, "Accept": "application/json"},
+        body: JSON.stringify({
+          matter: matter.value, token: message.draft.token,
+          preview: {recipient: message.draft.recipient, subject: message.draft.subject, body: message.draft.body},
+        }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "No se ha podido confirmar el envío.");
+      delete message.draft;
+      message.label = "Acción";
+      message.text = `${result.action} (n.º ${result.id}). La entrega no está confirmada.`;
+      status.textContent = "";
+      save();
+    } catch (error) {
+      status.textContent = error instanceof TypeError
+        ? "No se pudo confirmar el envío. Revisa los correos registrados antes de reintentar este mismo borrador."
+        : error instanceof Error ? error.message : "No se ha podido confirmar el envío.";
+    } finally {
+      busy = false; submit.disabled = false; matter.disabled = false;
+      displayMessages();
+    }
+  }
+
   form.addEventListener("submit", async event => {
     event.preventDefault();
     const question = input.value.trim();
@@ -140,9 +197,13 @@
         body: JSON.stringify({matter: matter.value, question, history, request_id: pending.request_id}),
       });
       const result = await response.json();
-      const actions = (Array.isArray(result.actions) ? result.actions : []).map(action => ({
+      const actions = (Array.isArray(result.actions) ? result.actions : []).map(action => action.draft ? ({
+        label: "Correo pendiente",
+        text: `Para: ${action.draft.recipient}\nAsunto: ${action.draft.subject}\n\n${action.draft.body}`,
+        draft: action.draft,
+      }) : ({
         label: "Acción",
-        text: action.error ? `No se ha podido guardar: ${JSON.stringify(action.error)}` : `${action.action} (n.º ${action.id}).`,
+        text: action.error ? `No se ha podido completar: ${JSON.stringify(action.error)}` : `${action.action} (n.º ${action.id}).`,
       }));
       if (!response.ok) {
         messages.push(...actions);
@@ -157,6 +218,7 @@
       save();
     } finally {
       busy = false; submit.disabled = false; matter.disabled = false;
+      displayMessages();
     }
   });
 })();

@@ -21,7 +21,7 @@ La aplicación permite:
 - Crear y editar presupuestos ficticios compartidos, vinculados a un cliente y opcionalmente a un expediente, con conceptos, IVA y vista para imprimir.
 - Invitar a un cliente al portal, recuperar su acceso y consultar solo la referencia, el título y el estado de sus propios expedientes.
 - Enviar correos de texto a destinatarios autorizados y consultar los recibidos, con asociación manual a clientes y expedientes y reenvío opcional.
-- Consultar expedientes ficticios y generar borradores con Gemini desde un chat flotante; crear o modificar tareas y eventos propios mediante herramientas MCP.
+- Consultar expedientes ficticios y generar borradores con Gemini desde un chat flotante; gestionar presupuestos y preparar correos, tareas y eventos mediante herramientas MCP.
 
 Se admiten archivos PDF, Word, TXT y EML de hasta 10 MB.
 
@@ -129,7 +129,9 @@ En Render Free el servicio puede dormirse y tardar en responder al webhook. Rese
 
 ## Asistente de IA
 
-El asistente está disponible para empleados y administradores desde el botón flotante, no para clientes del portal. Selecciona un expediente antes de consultar o pedir un borrador. El modelo puede consultar sus datos, presupuestos, documentos, tareas del despacho y eventos asignados al usuario. Puede crear y modificar tareas y eventos propios **automáticamente**, sin confirmación posterior; no elimina registros ni envía correos. Los permisos se aplican en el servidor y las acciones ejecutadas se muestran en el chat. Las respuestas y cambios pueden contener errores: revísalos siempre.
+El asistente está disponible para empleados y administradores desde el botón flotante, no para clientes del portal. Selecciona un expediente antes de consultar o pedir un borrador. El modelo puede consultar sus datos, presupuestos, documentos, tareas del despacho y eventos asignados al usuario. Puede crear y modificar tareas y eventos propios y presupuestos del expediente **automáticamente**, sin confirmación posterior. En los presupuestos puede añadir, modificar o eliminar conceptos. Los permisos se aplican en el servidor y las acciones ejecutadas se muestran en el chat. Las respuestas y cambios pueden contener errores: revísalos siempre.
+
+También puede preparar correos de texto exclusivamente para el cliente del expediente seleccionado. Su nombre se inserta localmente mediante el marcador `{{cliente}}`; la dirección y la vista previa no se devuelven a Gemini. El usuario debe revisar destinatario, asunto y contenido y confirmar expresamente cada envío o descartar el borrador. Los borradores caducan a las cuatro horas, quedan vinculados al usuario y al expediente y se conservan temporalmente en el navegador; si cambia la dirección del cliente, hay que preparar otro. El envío utiliza las mismas restricciones de configuración, destinatarios autorizados y frecuencia que el correo del CRM. Si falla la confirmación, revisa los correos registrados antes de reintentar el mismo borrador: la aceptación del proveedor no garantiza la entrega.
 
 **Solo datos ficticios.** Las consultas y los resultados de herramientas se envían a Google sin revisión previa. Se ocultan el nombre conocido del cliente, su correo y teléfono, la referencia del expediente y algunos patrones reconocibles, pero la pseudonimización es incompleta y puede no detectar otros nombres, direcciones o datos personales. No introduzcas datos reales ni confidenciales. El contenido de un documento podría incluir instrucciones engañosas para la IA; al estar habilitadas las acciones automáticas, revisa los cambios y utiliza exclusivamente archivos ficticios y de confianza.
 

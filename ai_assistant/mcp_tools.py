@@ -15,6 +15,8 @@ from matters.models import Matter
 from portal.models import is_portal_user
 
 from .document_text import extract_document
+from .budget_tools import BudgetLineChange, save_budget
+from .email_tools import prepare_email
 from .models import ToolAction
 from .services import anonymize
 
@@ -57,8 +59,8 @@ def related_data(user_id, matter_id):
     data = {
         "budgets": [{
             "id": budget.pk, "date": budget.date.isoformat(), "status": budget.get_status_display(),
-            "total": str(budget.total), "notes": budget.notes,
-            "lines": [{"description": line.description, "quantity": str(line.quantity), "unit_price": str(line.unit_price)} for line in budget.lines.all()[:20]],
+            "total": str(budget.total), "vat_rate": str(budget.vat_rate), "notes": budget.notes,
+            "lines": [{"id": line.pk, "description": line.description, "quantity": str(line.quantity), "unit_price": str(line.unit_price)} for line in budget.lines.all()[:20]],
             "lines_truncated": len(budget.lines.all()) > 20,
         } for budget in budgets],
         "documents": list(Document.objects.filter(matter=matter).values("id", "title", "original_filename", "notes")[:20]),
@@ -194,6 +196,23 @@ def build_server(user_id, matter_id, request_id):
         """Modifica un evento propio; status: pending, completed o cancelled."""
         changes = {"title": title, "kind": kind, "starts_at": starts_at, "ends_at": ends_at, "description": description, "status": status}
         return await sync_to_async(save_event, thread_sensitive=True)(user_id, matter_id, request_id, event_id, changes)
+
+    @server.tool
+    async def create_budget(lines: list[BudgetLineChange], date: str | None = None, vat_rate: str | None = None, notes: str | None = None) -> dict:
+        """Crea un presupuesto borrador para el expediente. Los importes y cantidades son decimales como texto."""
+        changes = {"lines": [line.model_dump(exclude_unset=True) for line in lines], "date": date, "vat_rate": vat_rate, "notes": notes}
+        return await sync_to_async(save_budget, thread_sensitive=True)(user_id, matter_id, request_id, None, changes)
+
+    @server.tool
+    async def update_budget(budget_id: int, lines: list[BudgetLineChange] | None = None, date: str | None = None, status: str | None = None, vat_rate: str | None = None, notes: str | None = None) -> dict:
+        """Modifica un presupuesto del expediente. Las líneas no mencionadas se conservan; usa su id para editarlas o eliminarlas con delete=true. status: draft, sent, accepted o rejected."""
+        changes = {"lines": [line.model_dump(exclude_unset=True) for line in lines] if lines is not None else None, "date": date, "status": status, "vat_rate": vat_rate, "notes": notes}
+        return await sync_to_async(save_budget, thread_sensitive=True)(user_id, matter_id, request_id, budget_id, changes)
+
+    @server.tool
+    async def prepare_client_email(subject: str, body: str) -> dict:
+        """Prepara un correo de texto para el cliente del expediente. Usa {{cliente}} para insertar su nombre localmente. El envío exige confirmación del usuario."""
+        return await sync_to_async(prepare_email, thread_sensitive=True)(user_id, matter_id, request_id, subject, body)
 
     return server
 

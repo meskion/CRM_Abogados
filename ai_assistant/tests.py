@@ -21,6 +21,7 @@ from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 from agenda.models import Event, Task
 from budgets.models import Budget, BudgetLine
 from clients.models import Client as ClientRecord
+from correspondence.models import EmailRecord
 from documents.models import Document
 from matters.models import Matter
 from portal.models import PortalAccount
@@ -176,6 +177,160 @@ class AssistantTests(TestCase):
         self.assertTrue(result["budgets"][0]["lines_truncated"])
         self.assertIn("[texto truncado]", result["budgets"][0]["notes"])
         self.assertIn("20 líneas", result["limits"])
+
+    def test_budget_tools_validate_scope_lines_and_idempotency(self):
+        request_id = uuid.uuid4()
+        args = {"lines": [{"description": "Consulta", "quantity": "2", "unit_price": "10.50"}], "vat_rate": "21"}
+        first = self.call_tool("create_budget", args, request_id)
+        self.assertEqual(self.call_tool("create_budget", args, request_id), first)
+        budget = Budget.objects.get(pk=first["id"])
+        self.assertEqual(budget.client, self.client_record)
+        self.assertEqual(budget.matter, self.matter)
+        self.assertEqual(str(budget.total), "25.41")
+        line = budget.lines.get()
+        update = self.call_tool("update_budget", {
+            "budget_id": budget.pk,
+            "lines": [{"id": line.pk, "unit_price": "12.00"}, {"description": "Escrito", "quantity": "1", "unit_price": "30"}],
+        })
+        self.assertEqual(update["action"], "presupuesto actualizado")
+        self.assertEqual(budget.lines.count(), 2)
+        line.refresh_from_db()
+        self.assertEqual(str(line.unit_price), "12.00")
+        self.assertIn("error", self.call_tool("update_budget", {
+            "budget_id": budget.pk, "lines": [{"id": line.pk, "unit_price": "-1"}],
+        }))
+        line.refresh_from_db()
+        self.assertEqual(str(line.unit_price), "12.00")
+        outside = Budget.objects.create(client=self.client_record, matter=self.other_matter,
+                                        created_by=self.user, updated_by=self.user)
+        self.assertIn("error", self.call_tool("update_budget", {"budget_id": outside.pk, "notes": "No permitido"}))
+        self.assertIn("error", self.call_tool("update_budget", {"budget_id": budget.pk, "lines": [{"id": 999999, "delete": True}]}))
+        self.assertIn("error", self.call_tool("create_budget", {"lines": []}))
+        self.assertIn("error", self.call_tool("update_budget", {
+            "budget_id": budget.pk, "lines": [{"id": line.pk}, {"id": line.pk}],
+        }))
+        self.assertIn("error", self.call_tool("update_budget", {"budget_id": budget.pk, "status": "invalid"}))
+        other_line = budget.lines.exclude(pk=line.pk).get()
+        self.assertIn("error", self.call_tool("update_budget", {
+            "budget_id": budget.pk, "lines": [{"id": line.pk, "delete": True}, {"id": other_line.pk, "delete": True}],
+        }))
+        self.assertEqual(budget.lines.count(), 2)
+        self.assertEqual(self.call_tool("update_budget", {
+            "budget_id": budget.pk, "lines": [{"id": other_line.pk, "delete": True}], "status": "sent",
+        })["id"], budget.pk)
+        budget.refresh_from_db()
+        self.assertEqual(budget.status, Budget.Status.SENT)
+        self.assertEqual(list(budget.lines.values_list("pk", flat=True)), [line.pk])
+        self.assertIn("error", self.call_tool("create_budget", {
+            "lines": [{"description": "Concepto", "quantity": "1", "unit_price": "1"} for _ in range(51)],
+        }))
+
+    @override_settings(MAIL_ENABLED=True, RESEND_API_KEY="test-key", RESEND_FROM_EMAIL="demo@example.test",
+                       MAIL_ALLOWED_RECIPIENTS={"alicia@example.test"}, MAIL_MIN_INTERVAL_SECONDS=0)
+    @patch("correspondence.services.resend.Emails.send", return_value={"id": "test-provider-id"})
+    def test_prepared_email_requires_confirmation_and_is_idempotent(self, provider):
+        result = self.call_tool("prepare_client_email", {"subject": "Asunto", "body": "Hola {{cliente}}"})
+        provider.assert_not_called()
+        draft = result["draft"]
+        self.assertEqual(draft["recipient"], "alicia@example.test")
+        self.assertEqual(draft["body"], "Hola Alicia Ejemplo")
+        preview = {key: draft[key] for key in ("recipient", "subject", "body")}
+        url = reverse("ai_assistant:confirm_email")
+        payload = {"matter": self.matter.pk, "token": draft["token"], "preview": preview}
+        self.assertEqual(self.client.post(url, json.dumps({**payload, "matter": self.other_matter.pk}),
+                                          content_type="application/json").status_code, 400)
+        changed = {**preview, "recipient": "otra@example.test"}
+        self.assertEqual(self.client.post(url, json.dumps({**payload, "preview": changed}),
+                                          content_type="application/json").status_code, 400)
+        self.assertEqual(self.client.post(url, json.dumps({**payload, "token": draft["token"] + "x"}),
+                                          content_type="application/json").status_code, 400)
+        provider.assert_not_called()
+        response = self.client.post(url, json.dumps(payload), content_type="application/json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.client.post(url, json.dumps(payload), content_type="application/json").json(), response.json())
+        provider.assert_called_once()
+        params, options = provider.call_args.args
+        self.assertEqual((params["to"], params["subject"], params["text"]),
+                         ([preview["recipient"]], preview["subject"], preview["body"]))
+        self.assertTrue(options["idempotency_key"].startswith("assistant/"))
+        record = EmailRecord.objects.get()
+        self.assertEqual((record.client, record.matter, record.sent_by), (self.client_record, self.matter, self.user))
+        self.assertEqual(record.body, preview["body"])
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.post(url, json.dumps(payload), content_type="application/json").status_code, 400)
+
+    @override_settings(MAIL_ENABLED=True, RESEND_API_KEY="test-key", RESEND_FROM_EMAIL="demo@example.test",
+                       MAIL_ALLOWED_RECIPIENTS=set(), MAIL_MIN_INTERVAL_SECONDS=0)
+    @patch("correspondence.services.resend.Emails.send")
+    def test_confirm_email_checks_recipient_authorization_and_changed_address(self, provider):
+        draft = self.call_tool("prepare_client_email", {"subject": "Asunto", "body": "Mensaje"})["draft"]
+        payload = {
+            "matter": self.matter.pk, "token": draft["token"],
+            "preview": {key: draft[key] for key in ("recipient", "subject", "body")},
+        }
+        url = reverse("ai_assistant:confirm_email")
+        response = self.client.post(url, json.dumps(payload), content_type="application/json")
+        self.assertIn("no está autorizada", response.json()["error"])
+        self.client_record.email = "nuevo@example.test"
+        self.client_record.save()
+        response = self.client.post(url, json.dumps(payload), content_type="application/json")
+        self.assertIn("han cambiado", response.json()["error"])
+        provider.assert_not_called()
+        self.assertFalse(EmailRecord.objects.exists())
+
+    @override_settings(MAIL_ENABLED=True, RESEND_API_KEY="test-key", RESEND_FROM_EMAIL="demo@example.test",
+                       MAIL_ALLOWED_RECIPIENTS={"alicia@example.test"}, MAIL_MIN_INTERVAL_SECONDS=0)
+    @patch("ai_assistant.email_tools.send_message", return_value="provider-unique-id")
+    def test_expired_csrf_and_retry_after_failed_recording(self, provider):
+        draft = self.call_tool("prepare_client_email", {"subject": "Asunto", "body": "Mensaje"})["draft"]
+        payload = {
+            "matter": self.matter.pk, "token": draft["token"],
+            "preview": {key: draft[key] for key in ("recipient", "subject", "body")},
+        }
+        url = reverse("ai_assistant:confirm_email")
+        visitor = HttpClient(enforce_csrf_checks=True)
+        visitor.force_login(self.user)
+        self.assertEqual(visitor.post(url, json.dumps(payload), content_type="application/json").status_code, 403)
+        with patch("ai_assistant.email_tools.EMAIL_DRAFT_MAX_AGE", -1):
+            self.assertEqual(self.client.post(url, json.dumps(payload), content_type="application/json").status_code, 400)
+        provider.assert_not_called()
+        with patch("ai_assistant.email_tools.EmailRecord.objects.get_or_create", side_effect=RuntimeError("test")):
+            response = self.client.post(url, json.dumps(payload), content_type="application/json")
+        self.assertEqual(response.status_code, 503)
+        self.assertFalse(EmailRecord.objects.exists())
+        self.assertEqual(self.client.post(url, json.dumps(payload), content_type="application/json").status_code, 200)
+        self.assertEqual(provider.call_count, 2)
+        self.assertEqual(provider.call_args_list[0].kwargs["idempotency_key"], provider.call_args_list[1].kwargs["idempotency_key"])
+        self.assertEqual(EmailRecord.objects.count(), 1)
+
+    @override_settings(MAIL_ENABLED=True, RESEND_API_KEY="test-key", RESEND_FROM_EMAIL="demo@example.test",
+                       MAIL_ALLOWED_RECIPIENTS={"alicia@example.test"}, MAIL_MIN_INTERVAL_SECONDS=0)
+    @patch("ai_assistant.email_tools.send_message", return_value="provider-long-message")
+    def test_confirm_email_accepts_maximum_length_unicode_body(self, provider):
+        body = "".join(chr(0x10000 + index) for index in range(20000))
+        draft = self.call_tool("prepare_client_email", {"subject": "Asunto", "body": body})["draft"]
+        payload = {
+            "matter": self.matter.pk, "token": draft["token"],
+            "preview": {key: draft[key] for key in ("recipient", "subject", "body")},
+        }
+        response = self.client.post(reverse("ai_assistant:confirm_email"), json.dumps(payload), content_type="application/json")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(provider.call_args.args[2], body)
+
+    @patch("ai_assistant.services.request_model")
+    def test_email_preview_is_not_disclosed_to_gemini(self, model):
+        model.side_effect = [
+            ({"role": "model", "parts": [{"functionCall": {
+                "name": "prepare_client_email", "args": {"subject": "Asunto", "body": "Hola {{cliente}}"},
+            }}]}, "STOP"),
+            ({"role": "model", "parts": [{"text": "El correo está pendiente de confirmación."}]}, "STOP"),
+        ]
+        result = chat(self.user.pk, self.matter, uuid.uuid4(), "Prepara un correo", [])
+        self.assertEqual(result["actions"][0]["draft"]["body"], "Hola Alicia Ejemplo")
+        model_contents = model.call_args_list[1].args[0]
+        self.assertNotIn("Alicia", json.dumps(model_contents))
+        self.assertNotIn("alicia@example.test", json.dumps(model_contents))
+        self.assertNotIn(result["actions"][0]["draft"]["token"], json.dumps(model_contents))
 
     def test_widget_is_outside_mobile_sidebar(self):
         response = self.client.get(reverse("dashboard"))

@@ -1,4 +1,5 @@
 import json
+import logging
 import uuid
 
 from django.contrib.auth.decorators import login_required
@@ -12,9 +13,11 @@ from matters.models import Matter
 from portal.models import is_portal_user
 
 from .services import ChatError, anonymize, chat
+from .email_tools import send_confirmed_email
 
 
 HISTORY_SALT = "ai-assistant-chat-history"
+logger = logging.getLogger(__name__)
 
 
 @login_required
@@ -77,3 +80,30 @@ def message(request):
         salt=HISTORY_SALT, compress=True,
     )
     return JsonResponse(result)
+
+
+@never_cache
+@login_required
+@require_POST
+def confirm_email(request):
+    if is_portal_user(request.user):
+        return JsonResponse({"error": "Acceso no autorizado."}, status=403)
+    try:
+        if len(request.body) > 400000:
+            raise ValueError
+        data = json.loads(request.body)
+        matter_id = int(data["matter"])
+        token = data["token"]
+        preview = data["preview"]
+        if not isinstance(token, str) or not token or len(token) > 300000:
+            raise ValueError
+    except (ValueError, KeyError, TypeError):
+        return JsonResponse({"error": "El borrador no es válido."}, status=400)
+    try:
+        result = send_confirmed_email(request.user, matter_id, token, preview)
+    except Exception as error:
+        logger.error("No se pudo confirmar el envío del correo: %s", type(error).__name__)
+        return JsonResponse({
+            "error": "No se pudo confirmar el envío. Revisa los correos registrados antes de reintentar este mismo borrador."
+        }, status=503)
+    return JsonResponse(result, status=400 if "error" in result else 200)

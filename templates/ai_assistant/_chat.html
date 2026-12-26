@@ -1,5 +1,5 @@
 {% load static %}
-<div class="assistant-widget" id="assistant-widget" data-session="{{ assistant_session_id }}" data-matters-url="{% url 'ai_assistant:matters' %}" data-message-url="{% url 'ai_assistant:message' %}">
+<div class="assistant-widget" id="assistant-widget" data-session="{{ assistant_session_id }}" data-matters-url="{% url 'ai_assistant:matters' %}" data-message-url="{% url 'ai_assistant:message' %}" data-confirm-email-url="{% url 'ai_assistant:confirm_email' %}">
   <button type="button" class="assistant-launch" id="assistant-launch" aria-label="Abrir asistente de IA" aria-expanded="false" aria-controls="assistant-chat">✦</button>
   <section class="assistant-chat" id="assistant-chat" aria-label="Asistente de IA" hidden>
     <header class="assistant-chat-header">
@@ -8,7 +8,7 @@
       <button type="button" class="assistant-close" aria-label="Cerrar asistente">✕</button>
     </header>
     <div class="assistant-context">
-      <p class="assistant-chat-warning">Las respuestas pueden contener errores. Las tareas y eventos solicitados se guardan automáticamente. La pseudonimización es limitada: no utilices datos reales ni confidenciales.</p>
+      <p class="assistant-chat-warning">Las respuestas pueden contener errores. Las tareas, eventos y presupuestos solicitados se guardan automáticamente; los correos requieren confirmación. La pseudonimización es limitada: no utilices datos reales ni confidenciales.</p>
       {% if not assistant_enabled %}<p class="assistant-chat-warning" role="status">Gemini está desactivado o no configurado.</p>{% endif %}
       <label class="assistant-chat-label" for="assistant-matter">Expediente</label>
       <select id="assistant-matter"><option value="">Selecciona un expediente</option></select>
