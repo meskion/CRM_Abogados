@@ -20,7 +20,8 @@
 
   function showMessage(label, text) {
     const item = document.createElement("div");
-    item.className = "assistant-message";
+    const type = label === "Tú" ? "user" : label === "Acción" ? "action" : "reply";
+    item.className = `assistant-message assistant-message--${type}`;
     const heading = document.createElement("strong");
     heading.textContent = label;
     const content = document.createElement("p");
@@ -120,15 +121,16 @@
         body: JSON.stringify({matter: matter.value, question, history, request_id: pending.request_id}),
       });
       const result = await response.json();
-      if (Array.isArray(result.actions)) {
-        result.actions.forEach(action => {
-          const text = action.error ? `No se ha podido guardar: ${JSON.stringify(action.error)}` : `${action.action} (n.º ${action.id}).`;
-          showMessage("Acción", text);
-          messages.push({label: "Acción", text});
-        });
+      const actions = (Array.isArray(result.actions) ? result.actions : []).map(action => ({
+        label: "Acción",
+        text: action.error ? `No se ha podido guardar: ${JSON.stringify(action.error)}` : `${action.action} (n.º ${action.id}).`,
+      }));
+      if (!response.ok) {
+        messages.push(...actions);
+        displayMessages();
+        throw new Error(result.error || "No se ha podido completar la consulta.");
       }
-      if (!response.ok) throw new Error(result.error || "No se ha podido completar la consulta.");
-      messages.push({label: "Tú", text: question}, {label: "Asistente", text: result.answer});
+      messages.push({label: "Tú", text: question}, ...actions, {label: "Asistente", text: result.answer});
       history = result.history; pending = null; input.value = ""; status.textContent = "";
       displayMessages(); save();
     } catch (error) {
