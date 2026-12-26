@@ -5,7 +5,7 @@
 {% block content %}
 <div class="page-heading">
   <div><span class="eyebrow">ORGANIZACIÓN DEL DESPACHO</span><h1>Tablero de tareas</h1><p>Consulta tus tareas y las del despacho. Solo puedes modificar las asignadas a ti.</p></div>
-  <a class="button button-primary" href="{% url 'agenda:task_create' %}">＋ Nueva tarea</a>
+  <a class="button button-primary" href="{% url 'agenda:task_create' %}"><span class="material-symbols-outlined inline-icon" aria-hidden="true">add</span> Nueva tarea</a>
 </div>
 <nav class="task-tabs" aria-label="Ámbito de tareas">
   <a href="?scope=mine&amp;status={{ status_filter }}" {% if scope == 'mine' %}aria-current="page"{% endif %}>Mis tareas</a>
@@ -28,7 +28,7 @@
       <div class="task-cards">
         {% for task in column.tasks %}
           <article class="task-card" {% if task.assignee_id == user.pk %}draggable="true"{% endif %}>
-            <div class="task-card-top"><span class="task-priority priority-{{ task.priority }}">{{ task.get_priority_display }}</span>{% if task.assignee_id == user.pk %}<span class="task-drag-hint" aria-hidden="true">⋮⋮</span>{% endif %}</div>
+            <div class="task-card-top"><span class="task-priority priority-{{ task.priority }}">{{ task.get_priority_display }}</span>{% if task.assignee_id == user.pk %}<span class="material-symbols-outlined task-drag-hint inline-icon" aria-hidden="true">drag_indicator</span>{% endif %}</div>
             <h3><a href="{% url 'agenda:task_detail' task.pk %}?scope={{ scope }}&amp;status={{ status_filter }}">{{ task.title }}</a></h3>
             <p>Vencimiento: <strong>{{ task.due_date|date:"d/m/Y" }}</strong></p>
             <p>Responsable: <strong>{{ task.assignee.get_full_name|default:task.assignee.username }}</strong></p>

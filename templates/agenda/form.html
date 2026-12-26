@@ -2,7 +2,7 @@
 {% block title %}{% if is_edit %}Editar{% else %}Nuevo{% endif %} {{ object_name }}{% endblock %}
 {% block breadcrumb %}<a href="{% url 'agenda:calendar' %}">Agenda</a> <span>/</span> {{ object_name|capfirst }}{% endblock %}
 {% block content %}
-<div class="back-link"><a href="{% if object_name == 'tarea' %}{% url 'agenda:tasks' %}{% else %}{% url 'agenda:calendar' %}{% endif %}">← Volver</a></div>
+<div class="back-link"><a href="{% if object_name == 'tarea' %}{% url 'agenda:tasks' %}{% else %}{% url 'agenda:calendar' %}{% endif %}"><span class="material-symbols-outlined inline-icon" aria-hidden="true">arrow_back</span> Volver</a></div>
 <div class="form-page-heading"><span class="eyebrow">ORGANIZACIÓN PERSONAL</span><h1>{% if is_edit %}Editar{% else %}Nuevo{% endif %} {{ object_name }}</h1><p>Las fechas se introducen manualmente; utiliza solo datos ficticios.</p></div>
 <form method="post" class="panel editor-form">
   {% csrf_token %}

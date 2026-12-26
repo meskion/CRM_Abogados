@@ -4,14 +4,14 @@
 {% block content %}
 <div class="page-heading">
   <div><span class="eyebrow">ORGANIZACIÓN PERSONAL</span><h1>Agenda</h1><p>Solo ves tus citas, vencimientos y tareas asignadas.</p></div>
-  <div class="button-row"><a class="button button-secondary" href="{% url 'agenda:task_create' %}">＋ Nueva tarea</a><a class="button button-primary" href="{% url 'agenda:event_create' %}">＋ Nuevo evento</a></div>
+  <div class="button-row"><a class="button button-secondary" href="{% url 'agenda:task_create' %}"><span class="material-symbols-outlined inline-icon" aria-hidden="true">add</span> Nueva tarea</a><a class="button button-primary" href="{% url 'agenda:event_create' %}"><span class="material-symbols-outlined inline-icon" aria-hidden="true">add</span> Nuevo evento</a></div>
 </div>
-<div class="upload-warning agenda-warning"><span>ⓘ</span><p>Los vencimientos se introducen manualmente. Esta demo no calcula plazos procesales ni garantiza avisos.</p></div>
+<div class="upload-warning agenda-warning"><span class="material-symbols-outlined inline-icon" aria-hidden="true">info</span><p>Los vencimientos se introducen manualmente. Esta demo no calcula plazos procesales ni garantiza avisos.</p></div>
 <div class="calendar-toolbar">
   <div class="button-row">
-    <a class="button button-secondary button-small" href="?view={{ mode }}&date={{ previous|date:'Y-m-d' }}" aria-label="Período anterior">← Anterior</a>
+    <a class="button button-secondary button-small" href="?view={{ mode }}&date={{ previous|date:'Y-m-d' }}" aria-label="Período anterior"><span class="material-symbols-outlined inline-icon" aria-hidden="true">arrow_back</span> Anterior</a>
     <a class="button button-secondary button-small" href="?view={{ mode }}&date={{ today|date:'Y-m-d' }}">Hoy</a>
-    <a class="button button-secondary button-small" href="?view={{ mode }}&date={{ following|date:'Y-m-d' }}" aria-label="Período siguiente">Siguiente →</a>
+    <a class="button button-secondary button-small" href="?view={{ mode }}&date={{ following|date:'Y-m-d' }}" aria-label="Período siguiente">Siguiente <span class="material-symbols-outlined inline-icon" aria-hidden="true">arrow_forward</span></a>
   </div>
   <strong>{{ selected|date:"d/m/Y" }}</strong>
   <nav class="button-row" aria-label="Vista de la agenda">

@@ -2,7 +2,7 @@
 {% block title %}{{ budget.reference }}{% endblock %}
 {% block breadcrumb %}<a href="{% url 'budgets:list' %}">Presupuestos</a> <span>/</span> {{ budget.reference }}{% endblock %}
 {% block content %}
-<div class="back-link"><a href="{% url 'budgets:list' %}">← Volver a presupuestos</a></div>
+<div class="back-link"><a href="{% url 'budgets:list' %}"><span class="material-symbols-outlined inline-icon" aria-hidden="true">arrow_back</span> Volver a presupuestos</a></div>
 <div class="page-heading detail-heading">
   <div><span class="eyebrow">PRESUPUESTO</span><h1>{{ budget.reference }}</h1></div>
   <div class="button-row"><a class="button button-secondary" href="{% url 'budgets:print' budget.pk %}">Vista para imprimir</a><a class="button button-primary" href="{% url 'budgets:edit' budget.pk %}">Editar presupuesto</a></div>

@@ -2,7 +2,7 @@
 {% block title %}{% if is_edit %}Editar expediente{% else %}Nuevo expediente{% endif %}{% endblock %}
 {% block breadcrumb %}<a href="{% url 'matters:list' %}">Expedientes</a> <span>/</span> {% if is_edit %}Editar{% else %}Nuevo expediente{% endif %}{% endblock %}
 {% block content %}
-<div class="back-link"><a href="{% if is_edit %}{% url 'matters:detail' matter.pk %}{% else %}{% url 'matters:list' %}{% endif %}">← Cancelar y volver</a></div>
+<div class="back-link"><a href="{% if is_edit %}{% url 'matters:detail' matter.pk %}{% else %}{% url 'matters:list' %}{% endif %}"><span class="material-symbols-outlined inline-icon" aria-hidden="true">arrow_back</span> Cancelar y volver</a></div>
 <div class="form-page-heading"><span class="eyebrow">EXPEDIENTES</span><h1>{% if is_edit %}Editar expediente{% else %}Nuevo expediente{% endif %}</h1><p>Vincula el asunto a un cliente y añade sus datos principales.</p></div>
 <form method="post" class="panel editor-form">
   {% csrf_token %}
@@ -17,6 +17,6 @@
       </div>
     {% endfor %}
   </div>
-  <div class="form-actions"><a class="button button-text" href="{% if is_edit %}{% url 'matters:detail' matter.pk %}{% else %}{% url 'matters:list' %}{% endif %}">Cancelar</a><button class="button button-primary" type="submit">{% if is_edit %}Guardar cambios{% else %}Crear expediente{% endif %} <span>→</span></button></div>
+  <div class="form-actions"><a class="button button-text" href="{% if is_edit %}{% url 'matters:detail' matter.pk %}{% else %}{% url 'matters:list' %}{% endif %}">Cancelar</a><button class="button button-primary" type="submit">{% if is_edit %}Guardar cambios{% else %}Crear expediente{% endif %} <span class="material-symbols-outlined inline-icon" aria-hidden="true">arrow_forward</span></button></div>
 </form>
 {% endblock %}

@@ -3,7 +3,7 @@
 {% block title %}{% if budget %}Editar presupuesto{% else %}Nuevo presupuesto{% endif %}{% endblock %}
 {% block breadcrumb %}<a href="{% url 'budgets:list' %}">Presupuestos</a> <span>/</span> {% if budget %}Editar{% else %}Nuevo{% endif %}{% endblock %}
 {% block content %}
-<div class="back-link"><a href="{% if budget %}{% url 'budgets:detail' budget.pk %}{% else %}{% url 'budgets:list' %}{% endif %}">← Volver</a></div>
+<div class="back-link"><a href="{% if budget %}{% url 'budgets:detail' budget.pk %}{% else %}{% url 'budgets:list' %}{% endif %}"><span class="material-symbols-outlined inline-icon" aria-hidden="true">arrow_back</span> Volver</a></div>
 <div class="form-page-heading"><span class="eyebrow">PRESUPUESTOS</span><h1>{% if budget %}Editar {{ budget.reference }}{% else %}Nuevo presupuesto{% endif %}</h1><p>El expediente, si se indica, debe pertenecer al cliente seleccionado.</p></div>
 <form method="post" class="panel editor-form" id="budget-form">
   {% csrf_token %}
@@ -22,7 +22,7 @@
   {% if formset.non_form_errors %}<div class="form-alert" role="alert">{{ formset.non_form_errors }}</div>{% endif %}
   <div id="budget-lines">{% for line in formset %}{% include "budgets/_line_form.html" %}{% endfor %}</div>
   <template id="empty-budget-line">{% include "budgets/_line_form.html" with line=formset.empty_form %}</template>
-  <button class="button button-secondary button-small" id="add-budget-line" type="button" hidden>＋ Añadir concepto</button>
+  <button class="button button-secondary button-small" id="add-budget-line" type="button" hidden><span class="material-symbols-outlined inline-icon" aria-hidden="true">add</span> Añadir concepto</button>
   <div class="form-actions"><a class="button button-text" href="{% if budget %}{% url 'budgets:detail' budget.pk %}{% else %}{% url 'budgets:list' %}{% endif %}">Cancelar</a><button class="button button-primary" type="submit">Guardar presupuesto</button></div>
 </form>
 {% endblock %}

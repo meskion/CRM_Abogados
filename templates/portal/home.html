@@ -5,7 +5,7 @@
 <div class="page-heading"><div><span class="eyebrow">PORTAL DEL CLIENTE</span><h1>Mis expedientes</h1><p>{{ portal_client.full_name }} · Datos ficticios de demostración</p></div></div>
 <div class="panel">
   {% for matter in matters %}
-  <a class="compact-row" href="{% url 'portal:matter' matter.pk %}"><span class="compact-symbol">▤</span><span class="compact-copy"><strong>{{ matter.reference }} · {{ matter.title }}</strong><small>{{ matter.get_status_display }}</small></span><span class="row-arrow">→</span></a>
+  <a class="compact-row" href="{% url 'portal:matter' matter.pk %}"><span class="material-symbols-outlined compact-symbol" aria-hidden="true">folder</span><span class="compact-copy"><strong>{{ matter.reference }} · {{ matter.title }}</strong><small>{{ matter.get_status_display }}</small></span><span class="material-symbols-outlined row-arrow inline-icon" aria-hidden="true">arrow_forward</span></a>
   {% empty %}<div class="empty-inline">No tienes expedientes disponibles.</div>{% endfor %}
 </div>
 {% endblock %}

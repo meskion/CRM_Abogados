@@ -2,10 +2,10 @@
 {% block title %}{{ matter.reference }}{% endblock %}
 {% block breadcrumb %}<a href="{% url 'matters:list' %}">Expedientes</a> <span>/</span> {{ matter.reference }}{% endblock %}
 {% block content %}
-<div class="back-link"><a href="{% url 'matters:list' %}">← Volver a expedientes</a></div>
+<div class="back-link"><a href="{% url 'matters:list' %}"><span class="material-symbols-outlined inline-icon" aria-hidden="true">arrow_back</span> Volver a expedientes</a></div>
 <div class="page-heading detail-heading">
-  <div><span class="eyebrow">EXPEDIENTE {{ matter.reference }}</span><h1>{{ matter.title }}</h1><a class="client-context" href="{% url 'clients:detail' matter.client.pk %}"><span class="avatar avatar-mini">{{ matter.client.full_name|first|upper }}</span>{{ matter.client.full_name }} <span>↗</span></a></div>
-  <div class="button-row"><a class="button button-secondary" href="{% url 'documents:upload' %}?client={{ matter.client.pk }}&matter={{ matter.pk }}">＋ Subir documento</a><a class="button button-primary" href="{% url 'matters:edit' matter.pk %}">Editar expediente</a></div>
+  <div><span class="eyebrow">EXPEDIENTE {{ matter.reference }}</span><h1>{{ matter.title }}</h1><a class="client-context" href="{% url 'clients:detail' matter.client.pk %}"><span class="avatar avatar-mini">{{ matter.client.full_name|first|upper }}</span>{{ matter.client.full_name }} <span><span class="material-symbols-outlined inline-icon" aria-hidden="true">open_in_new</span></span></a></div>
+  <div class="button-row"><a class="button button-secondary" href="{% url 'documents:upload' %}?client={{ matter.client.pk }}&matter={{ matter.pk }}"><span class="material-symbols-outlined inline-icon" aria-hidden="true">add</span> Subir documento</a><a class="button button-primary" href="{% url 'matters:edit' matter.pk %}">Editar expediente</a></div>
 </div>
 <div class="detail-grid">
   <section class="panel detail-card">
@@ -22,34 +22,34 @@
     <div class="card-heading"><div><span class="eyebrow">ARCHIVO DEL ASUNTO</span><h2>Documentos</h2></div><span class="count-badge">{{ documents|length }}</span></div>
     {% if documents %}
       <div class="compact-list">{% for document in documents %}
-        <div class="compact-row document-row"><span class="file-icon">DOC</span><span class="compact-copy"><strong>{{ document.title }}</strong><small>{{ document.original_filename }} · {{ document.uploaded_at|date:"j M Y" }}</small></span><a class="button button-text button-small" href="{% url 'documents:download' document.pk %}">Abrir ↗</a></div>
+        <div class="compact-row document-row"><span class="file-icon">DOC</span><span class="compact-copy"><strong>{{ document.title }}</strong><small>{{ document.original_filename }} · {{ document.uploaded_at|date:"j M Y" }}</small></span><a class="button button-text button-small" href="{% url 'documents:download' document.pk %}">Abrir <span class="material-symbols-outlined inline-icon" aria-hidden="true">open_in_new</span></a></div>
       {% endfor %}</div>
     {% else %}
-      <div class="empty-inline"><span>No hay documentos en este expediente.</span><a href="{% url 'documents:upload' %}?client={{ matter.client.pk }}&matter={{ matter.pk }}">Subir documento →</a></div>
+      <div class="empty-inline"><span>No hay documentos en este expediente.</span><a href="{% url 'documents:upload' %}?client={{ matter.client.pk }}&matter={{ matter.pk }}">Subir documento <span class="material-symbols-outlined inline-icon" aria-hidden="true">arrow_forward</span></a></div>
     {% endif %}
   </section>
 </div>
-<div class="section-heading section-heading-spaced"><div><span class="eyebrow">PRESUPUESTOS</span><h2>Presupuestos del expediente</h2></div><a class="button button-secondary button-small" href="{% url 'budgets:create' %}?client={{ matter.client.pk }}&matter={{ matter.pk }}">＋ Nuevo presupuesto</a></div>
+<div class="section-heading section-heading-spaced"><div><span class="eyebrow">PRESUPUESTOS</span><h2>Presupuestos del expediente</h2></div><a class="button button-secondary button-small" href="{% url 'budgets:create' %}?client={{ matter.client.pk }}&matter={{ matter.pk }}"><span class="material-symbols-outlined inline-icon" aria-hidden="true">add</span> Nuevo presupuesto</a></div>
 <div class="panel">
   {% if budgets %}<div class="compact-list matter-agenda-list">{% for budget in budgets %}
-    <a class="compact-row" href="{% url 'budgets:detail' budget.pk %}"><span class="compact-symbol">€</span><span class="compact-copy"><strong>{{ budget.reference }}</strong><small>{{ budget.date|date:"d/m/Y" }} · {{ budget.get_status_display }}</small></span><span class="row-arrow">→</span></a>
+    <a class="compact-row" href="{% url 'budgets:detail' budget.pk %}"><span class="material-symbols-outlined compact-symbol" aria-hidden="true">request_quote</span><span class="compact-copy"><strong>{{ budget.reference }}</strong><small>{{ budget.date|date:"d/m/Y" }} · {{ budget.get_status_display }}</small></span><span class="material-symbols-outlined row-arrow inline-icon" aria-hidden="true">arrow_forward</span></a>
   {% endfor %}</div>{% else %}<div class="empty-inline"><span>No hay presupuestos para este expediente.</span></div>{% endif %}
 </div>
 <div class="section-heading section-heading-spaced"><div><span class="eyebrow">COMUNICACIONES</span><h2>Correos vinculados</h2></div><a class="button button-secondary button-small" href="{% url 'correspondence:compose' %}?client={{ matter.client_id }}&matter={{ matter.pk }}">Escribir correo</a></div>
 {% include "correspondence/_related_emails.html" %}
 <div class="section-heading section-heading-spaced">
   <div><span class="eyebrow">ORGANIZACIÓN PERSONAL</span><h2>Agenda y tareas</h2></div>
-  <div class="button-row"><a class="button button-secondary button-small" href="{% url 'agenda:task_create' %}?matter={{ matter.pk }}">＋ Nueva tarea</a><a class="button button-secondary button-small" href="{% url 'agenda:event_create' %}?matter={{ matter.pk }}">＋ Nuevo evento</a></div>
+  <div class="button-row"><a class="button button-secondary button-small" href="{% url 'agenda:task_create' %}?matter={{ matter.pk }}"><span class="material-symbols-outlined inline-icon" aria-hidden="true">add</span> Nueva tarea</a><a class="button button-secondary button-small" href="{% url 'agenda:event_create' %}?matter={{ matter.pk }}"><span class="material-symbols-outlined inline-icon" aria-hidden="true">add</span> Nuevo evento</a></div>
 </div>
 <div class="panel">
-  <div class="empty-inline"><span>Solo verás los elementos asignados a tu usuario.</span><a href="{% url 'agenda:calendar' %}">Abrir agenda →</a></div>
+  <div class="empty-inline"><span>Solo verás los elementos asignados a tu usuario.</span><a href="{% url 'agenda:calendar' %}">Abrir agenda <span class="material-symbols-outlined inline-icon" aria-hidden="true">arrow_forward</span></a></div>
   {% if tasks or events %}
     <div class="compact-list matter-agenda-list">
       {% for task in tasks %}
-        <a class="compact-row" href="{% url 'agenda:task_detail' task.pk %}"><span class="compact-symbol">☑</span><span class="compact-copy"><strong>{{ task.title }}</strong><small>Tarea · {{ task.due_date|date:"d/m/Y" }} · {{ task.get_status_display }}</small></span><span class="row-arrow">→</span></a>
+        <a class="compact-row" href="{% url 'agenda:task_detail' task.pk %}"><span class="material-symbols-outlined compact-symbol" aria-hidden="true">task</span><span class="compact-copy"><strong>{{ task.title }}</strong><small>Tarea · {{ task.due_date|date:"d/m/Y" }} · {{ task.get_status_display }}</small></span><span class="material-symbols-outlined row-arrow inline-icon" aria-hidden="true">arrow_forward</span></a>
       {% endfor %}
       {% for event in events %}
-        <a class="compact-row" href="{% url 'agenda:event_detail' event.pk %}"><span class="compact-symbol">▦</span><span class="compact-copy"><strong>{{ event.title }}</strong><small>{{ event.get_kind_display }} · {{ event.starts_at|date:"d/m/Y H:i" }} · {{ event.get_status_display }}</small></span><span class="row-arrow">→</span></a>
+        <a class="compact-row" href="{% url 'agenda:event_detail' event.pk %}"><span class="material-symbols-outlined compact-symbol" aria-hidden="true">calendar_month</span><span class="compact-copy"><strong>{{ event.title }}</strong><small>{{ event.get_kind_display }} · {{ event.starts_at|date:"d/m/Y H:i" }} · {{ event.get_status_display }}</small></span><span class="material-symbols-outlined row-arrow inline-icon" aria-hidden="true">arrow_forward</span></a>
       {% endfor %}
     </div>
   {% else %}

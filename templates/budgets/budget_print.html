@@ -6,9 +6,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ budget.reference }} · LexVeltia</title>
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet">
 </head>
 <body class="budget-print">
-  <div class="budget-print-actions"><a class="button button-secondary" href="{% url 'budgets:detail' budget.pk %}">← Volver al presupuesto</a><button class="button button-primary" type="button" onclick="window.print()">Imprimir</button></div>
+  <div class="budget-print-actions"><a class="button button-secondary" href="{% url 'budgets:detail' budget.pk %}"><span class="material-symbols-outlined inline-icon" aria-hidden="true">arrow_back</span> Volver al presupuesto</a><button class="button button-primary" type="button" onclick="window.print()">Imprimir</button></div>
   <main class="budget-print-content">
     <span class="eyebrow">LEXVELTIA · DEMOSTRACIÓN</span><h1>Presupuesto {{ budget.reference }}</h1>
     {% include "budgets/_budget_content.html" %}

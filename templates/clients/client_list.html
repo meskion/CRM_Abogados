@@ -4,12 +4,12 @@
 {% block content %}
 <div class="page-heading">
   <div><span class="eyebrow">DIRECTORIO DEL DESPACHO</span><h1>Clientes</h1><p>Consulta y organiza las fichas de tus clientes.</p></div>
-  <a class="button button-primary" href="{% url 'clients:create' %}"><span>＋</span> Nuevo cliente</a>
+  <a class="button button-primary" href="{% url 'clients:create' %}"><span class="material-symbols-outlined inline-icon" aria-hidden="true">add</span> Nuevo cliente</a>
 </div>
 <div class="toolbar">
   <form method="get" class="search-form" hx-get="{% url 'clients:list' %}" hx-trigger="input changed delay:300ms, submit" hx-target="#client-results" hx-push-url="true">
     <label class="sr-only" for="client-search">Buscar clientes</label>
-    <span class="search-icon">⌕</span>
+    <span class="material-symbols-outlined search-icon" aria-hidden="true">search</span>
     <input id="client-search" type="search" name="q" value="{{ query }}" placeholder="Buscar por nombre, correo o teléfono">
     {% if query %}<a class="clear-search" href="{% url 'clients:list' %}">Limpiar</a>{% endif %}
     <button class="button button-secondary button-small" type="submit">Buscar</button>

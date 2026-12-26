@@ -19,7 +19,7 @@
   <div class="app-shell">
     <button class="navigation-backdrop" type="button" aria-label="Cerrar menú" tabindex="-1"></button>
     <aside class="sidebar" id="sidebar">
-      <button class="navigation-close" type="button" aria-label="Cerrar menú">✕</button>
+      <button class="navigation-close" type="button" aria-label="Cerrar menú"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
       <a class="brand"
         href="{% if user.portal_account %}{% url 'portal:home' %}{% else %}{% url 'dashboard' %}{% endif %}">
         <span class="brand-mark">L</span>
@@ -28,44 +28,62 @@
       <div class="workspace-label">{% if user.portal_account %}PORTAL DEL CLIENTE{% else %}DESPACHO{% endif %}</div>
       <nav class="main-nav" aria-label="Navegación principal">
         {% if user.portal_account %}
-        <a href="{% url 'portal:home' %}" class="active"><span class="nav-icon">▤</span> Mis expedientes</a>
+        <a href="{% url 'portal:home' %}" class="active"><span class="material-symbols-outlined" aria-hidden="true">folder</span> Mis expedientes</a>
         {% else %}
         <a href="{% url 'dashboard' %}" aria-label="Resumen" title="Resumen"
           class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
-          <span class="nav-icon">⌂</span> Resumen
+          <span class="material-symbols-outlined" aria-hidden="true">
+            home
+          </span> Resumen
         </a>
         <a href="{% url 'clients:list' %}" aria-label="Clientes" title="Clientes"
           class="{% if request.resolver_match.app_name == 'clients' %}active{% endif %}">
-          <span class="nav-icon">◉</span> Clientes
+            <span class="material-symbols-outlined" aria-hidden="true">
+            contact_page
+          </span> Clientes
         </a>
         <a href="{% url 'matters:list' %}" aria-label="Expedientes" title="Expedientes"
           class="{% if request.resolver_match.app_name == 'matters' %}active{% endif %}">
-          <span class="nav-icon">▤</span> Expedientes
+           <span class="material-symbols-outlined" aria-hidden="true">
+            folder
+          </span> Expedientes
         </a>
         <a href="{% url 'agenda:calendar' %}" aria-label="Agenda" title="Agenda"
           class="{% if request.resolver_match.url_name == 'calendar' or request.resolver_match.url_name == 'event_create' or request.resolver_match.url_name == 'event_detail' or request.resolver_match.url_name == 'event_edit' %}active{% endif %}">
-          <span class="nav-icon">▦</span> Agenda
+           <span class="material-symbols-outlined" aria-hidden="true">
+            calendar_month
+          </span> Agenda
         </a>
         <a href="{% url 'agenda:tasks' %}" aria-label="Tareas" title="Tareas"
           class="{% if request.resolver_match.url_name == 'tasks' or request.resolver_match.url_name == 'task_create' or request.resolver_match.url_name == 'task_detail' or request.resolver_match.url_name == 'task_edit' %}active{% endif %}">
-          <span class="nav-icon">☑</span> Tareas
+           <span class="material-symbols-outlined" aria-hidden="true">
+            task
+          </span> Tareas
         </a>
         <a href="{% url 'documents:list' %}" aria-label="Documentos" title="Documentos"
           class="{% if request.resolver_match.app_name == 'documents' %}active{% endif %}">
-          <span class="nav-icon">▧</span> Documentos
+           <span class="material-symbols-outlined" aria-hidden="true">
+            description
+          </span> Documentos
         </a>
         <a href="{% url 'budgets:list' %}" aria-label="Presupuestos" title="Presupuestos"
           class="{% if request.resolver_match.app_name == 'budgets' %}active{% endif %}">
-          <span class="nav-icon">€</span> Presupuestos
+           <span class="material-symbols-outlined" aria-hidden="true">
+            request_quote
+          </span> Presupuestos
         </a>
         <a href="{% url 'correspondence:list' %}"
           class="{% if request.resolver_match.app_name == 'correspondence' %}active{% endif %}">
-          <span class="nav-icon">✉</span> Correos
+           <span class="material-symbols-outlined" aria-hidden="true">
+            email
+          </span> Correos
         </a>
         {% if user.is_staff %}
         <a href="{% url 'accounts:user_list' %}" aria-label="Administración" title="Administración"
           class="{% if request.resolver_match.app_name == 'accounts' %}active{% endif %}">
-          <span class="nav-icon">⚙</span> Administración
+           <span class="material-symbols-outlined" aria-hidden="true">
+            admin_panel_settings
+          </span> Administración
         </a>
         {% endif %}
         {% endif %}
@@ -79,7 +97,7 @@
           <form method="post" action="{% url 'logout' %}">
             {% csrf_token %}
             <button class="icon-button" type="submit" aria-label="Cerrar sesión" title="Cerrar sesión"><span
-                class="material-symbols-outlined">
+                class="material-symbols-outlined" aria-hidden="true">
                 logout
               </span></button>
           </form>
@@ -93,7 +111,7 @@
         </div>
         <div class="topbar-right"><span class="demo-pill">DEMO · DATOS FICTICIOS</span></div>
         <button class="navigation-toggle" type="button" aria-label="Abrir menú" aria-controls="sidebar"
-          aria-expanded="false">☰</button>
+          aria-expanded="false"><span class="material-symbols-outlined" aria-hidden="true">menu</span></button>
       </header>
       {% if messages %}
       <div class="messages" role="status">

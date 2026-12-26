@@ -1,11 +1,11 @@
 {% load static %}
 <div class="assistant-widget" id="assistant-widget" data-session="{{ assistant_session_id }}" data-matters-url="{% url 'ai_assistant:matters' %}" data-message-url="{% url 'ai_assistant:message' %}" data-confirm-email-url="{% url 'ai_assistant:confirm_email' %}">
-  <button type="button" class="assistant-launch" id="assistant-launch" aria-label="Abrir asistente de IA" aria-expanded="false" aria-controls="assistant-chat">✦</button>
+  <button type="button" class="assistant-launch" id="assistant-launch" aria-label="Abrir asistente de IA" aria-expanded="false" aria-controls="assistant-chat"><span class="material-symbols-outlined assistant-launch-icon" aria-hidden="true">auto_awesome</span></button>
   <section class="assistant-chat" id="assistant-chat" aria-label="Asistente de IA" hidden>
     <header class="assistant-chat-header">
-      <span class="assistant-chat-icon" aria-hidden="true">✦</span>
+      <span class="assistant-chat-icon material-symbols-outlined" aria-hidden="true">auto_awesome</span>
       <div><strong>Asistente de IA</strong><small>Solo datos ficticios</small></div>
-      <button type="button" class="assistant-close" aria-label="Cerrar asistente">✕</button>
+      <button type="button" class="assistant-close" aria-label="Cerrar asistente"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
     </header>
     <div class="assistant-context">
       <p class="assistant-chat-warning">Las respuestas pueden contener errores. Las tareas, eventos y presupuestos solicitados se guardan automáticamente; los correos requieren confirmación. La pseudonimización es limitada: no utilices datos reales ni confidenciales.</p>
@@ -18,7 +18,7 @@
     <form id="assistant-chat-form">{% csrf_token %}
       <label class="sr-only" for="assistant-message">Escribe una consulta</label>
       <textarea id="assistant-message" maxlength="4000" rows="2" placeholder="Escribe una consulta..." required></textarea>
-      <button type="submit" class="assistant-send" aria-label="Enviar consulta" title="Enviar consulta">➜</button>
+      <button type="submit" class="assistant-send" aria-label="Enviar consulta" title="Enviar consulta"><span class="material-symbols-outlined" aria-hidden="true">send</span></button>
     </form>
     <p class="assistant-chat-status" id="assistant-status" role="status"></p>
   </section>

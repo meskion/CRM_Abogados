@@ -4,10 +4,10 @@
 {% block content %}
 <div class="page-heading">
   <div><span class="eyebrow">ARCHIVO DEL DESPACHO</span><h1>Documentos</h1><p>Encuentra los archivos guardados en clientes y expedientes.</p></div>
-  <a class="button button-primary" href="{% url 'documents:upload' %}"><span>＋</span> Subir documento</a>
+  <a class="button button-primary" href="{% url 'documents:upload' %}"><span class="material-symbols-outlined inline-icon" aria-hidden="true">add</span> Subir documento</a>
 </div>
 <div class="toolbar">
-  <form method="get" class="search-form"><label class="sr-only" for="document-search">Buscar documentos</label><span class="search-icon">⌕</span><input id="document-search" type="search" name="q" value="{{ query }}" placeholder="Buscar por nombre, cliente o expediente">{% if query %}<a class="clear-search" href="{% url 'documents:list' %}">Limpiar</a>{% endif %}<button class="button button-secondary button-small" type="submit">Buscar</button></form>
+  <form method="get" class="search-form"><label class="sr-only" for="document-search">Buscar documentos</label><span class="material-symbols-outlined search-icon" aria-hidden="true">search</span><input id="document-search" type="search" name="q" value="{{ query }}" placeholder="Buscar por nombre, cliente o expediente">{% if query %}<a class="clear-search" href="{% url 'documents:list' %}">Limpiar</a>{% endif %}<button class="button button-secondary button-small" type="submit">Buscar</button></form>
   <span class="result-count">{{ documents|length }} resultado{{ documents|length|pluralize:"s" }}</span>
 </div>
 <div class="panel">
@@ -19,11 +19,11 @@
         <td><a class="table-link" href="{% url 'clients:detail' document.client.pk %}">{{ document.client.full_name }}</a></td>
         <td>{% if document.matter %}<a class="table-link" href="{% url 'matters:detail' document.matter.pk %}">{{ document.matter.reference }}</a>{% else %}<span class="muted">—</span>{% endif %}</td>
         <td class="muted">{{ document.uploaded_at|date:"j M Y" }}</td>
-        <td><a class="row-arrow" href="{% url 'documents:download' document.pk %}" aria-label="Abrir documento">↗</a></td>
+        <td><a class="row-arrow" href="{% url 'documents:download' document.pk %}" aria-label="Abrir documento"><span class="material-symbols-outlined inline-icon" aria-hidden="true">open_in_new</span></a></td>
       </tr>{% endfor %}</tbody>
     </table></div>
   {% else %}
-    <div class="empty-state"><span class="empty-icon">▧</span><strong>{% if query %}No se encontraron documentos{% else %}Tu archivo está vacío{% endif %}</strong><p>{% if query %}Prueba con otro nombre, cliente o número de expediente.{% else %}Sube un documento ficticio para probar el archivo del despacho.{% endif %}</p>{% if not query %}<a class="button button-primary" href="{% url 'documents:upload' %}">Subir primer documento</a>{% endif %}</div>
+    <div class="empty-state"><span class="material-symbols-outlined empty-icon" aria-hidden="true">description</span><strong>{% if query %}No se encontraron documentos{% else %}Tu archivo está vacío{% endif %}</strong><p>{% if query %}Prueba con otro nombre, cliente o número de expediente.{% else %}Sube un documento ficticio para probar el archivo del despacho.{% endif %}</p>{% if not query %}<a class="button button-primary" href="{% url 'documents:upload' %}">Subir primer documento</a>{% endif %}</div>
   {% endif %}
 </div>
 {% endblock %}

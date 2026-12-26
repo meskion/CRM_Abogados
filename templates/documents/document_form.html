@@ -3,7 +3,7 @@
 {% block title %}Subir documento{% endblock %}
 {% block breadcrumb %}<a href="{% url 'documents:list' %}">Documentos</a> <span>/</span> Subir documento{% endblock %}
 {% block content %}
-<div class="back-link"><a href="{% url 'documents:list' %}">← Volver a documentos</a></div>
+<div class="back-link"><a href="{% url 'documents:list' %}"><span class="material-symbols-outlined inline-icon" aria-hidden="true">arrow_back</span> Volver a documentos</a></div>
 <div class="form-page-heading"><span class="eyebrow">ARCHIVO DEL DESPACHO</span><h1>Subir documento</h1><p>Guarda el archivo en la ficha de un cliente y, si corresponde, en su expediente.</p></div>
 <form method="post" enctype="multipart/form-data" class="panel editor-form">
   {% csrf_token %}
@@ -18,8 +18,8 @@
       </div>
     {% endfor %}
   </div>
-  <div class="upload-warning"><span>ⓘ</span><p>Esta demo usa almacenamiento temporal. Los archivos ficticios pueden desaparecer al reiniciarse o quedar inactiva la aplicación.</p></div>
-  <div class="form-actions"><a class="button button-text" href="{% url 'documents:list' %}">Cancelar</a><button class="button button-primary" type="submit">Guardar documento <span>→</span></button></div>
+  <div class="upload-warning"><span class="material-symbols-outlined inline-icon" aria-hidden="true">info</span><p>Esta demo usa almacenamiento temporal. Los archivos ficticios pueden desaparecer al reiniciarse o quedar inactiva la aplicación.</p></div>
+  <div class="form-actions"><a class="button button-text" href="{% url 'documents:list' %}">Cancelar</a><button class="button button-primary" type="submit">Guardar documento <span class="material-symbols-outlined inline-icon" aria-hidden="true">arrow_forward</span></button></div>
 </form>
 {% endblock %}
 {% block extra_scripts %}<script defer src="{% static 'js/client_matter.js' %}"></script>{% endblock %}

@@ -2,7 +2,7 @@
 {% block title %}{% if managed_user %}Editar usuario{% else %}Nuevo usuario{% endif %}{% endblock %}
 {% block breadcrumb %}<a href="{% url 'accounts:user_list' %}">Administración</a> <span>/</span> {% if managed_user %}Editar usuario{% else %}Nuevo usuario{% endif %}{% endblock %}
 {% block content %}
-<div class="back-link"><a href="{% url 'accounts:user_list' %}">← Volver a usuarios</a></div>
+<div class="back-link"><a href="{% url 'accounts:user_list' %}"><span class="material-symbols-outlined inline-icon" aria-hidden="true">arrow_back</span> Volver a usuarios</a></div>
 <div class="form-page-heading">
   <span class="eyebrow">ADMINISTRACIÓN</span>
   <h1>{% if managed_user %}Editar usuario{% else %}Nuevo usuario{% endif %}</h1>

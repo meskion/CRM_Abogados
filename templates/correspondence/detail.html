@@ -2,7 +2,7 @@
 {% block title %}{{ email.subject }}{% endblock %}
 {% block breadcrumb %}<a href="{% url 'correspondence:list' %}">Correos</a> <span>/</span> Detalle{% endblock %}
 {% block content %}
-<div class="back-link"><a href="{% url 'correspondence:list' %}">← Volver a correos</a></div>
+<div class="back-link"><a href="{% url 'correspondence:list' %}"><span class="material-symbols-outlined inline-icon" aria-hidden="true">arrow_back</span> Volver a correos</a></div>
 <div class="page-heading"><div><span class="eyebrow">{{ email.get_direction_display|upper }}</span><h1>{{ email.subject }}</h1></div></div>
 <div class="panel detail-card"><dl class="detail-list">
   <div><dt>De</dt><dd>{{ email.sender }}</dd></div><div><dt>Para</dt><dd>{{ email.recipient }}</dd></div>

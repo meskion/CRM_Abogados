@@ -2,7 +2,7 @@
 {% block title %}{% if task %}{{ task.title }}{% else %}{{ event.title }}{% endif %}{% endblock %}
 {% block breadcrumb %}<a href="{% url 'agenda:calendar' %}">Agenda</a> <span>/</span> {% if task %}Tarea{% else %}Evento{% endif %}{% endblock %}
 {% block content %}
-<div class="back-link"><a href="{% if task %}{% url 'agenda:tasks' %}?scope={{ scope }}&amp;status={{ status_filter }}{% else %}{% url 'agenda:calendar' %}{% endif %}">← Volver</a></div>
+<div class="back-link"><a href="{% if task %}{% url 'agenda:tasks' %}?scope={{ scope }}&amp;status={{ status_filter }}{% else %}{% url 'agenda:calendar' %}{% endif %}"><span class="material-symbols-outlined inline-icon" aria-hidden="true">arrow_back</span> Volver</a></div>
 <div class="page-heading detail-heading">
   {% if task %}
     <div><span class="eyebrow">TAREA</span><h1>{{ task.title }}</h1></div>
