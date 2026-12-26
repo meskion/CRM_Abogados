@@ -5,6 +5,7 @@ from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import DocumentForm
+from .file_access import open_document
 from .models import Document
 
 
@@ -49,7 +50,7 @@ def document_upload(request):
 def document_download(request, pk):
     document = get_object_or_404(Document.objects.select_related("client", "matter"), pk=pk)
     try:
-        file_handle = document.file.open("rb")
+        file_handle = open_document(document)
     except FileNotFoundError:
         messages.error(
             request,

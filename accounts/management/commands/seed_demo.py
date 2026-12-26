@@ -13,6 +13,8 @@ from accounts.models import DemoSeedRecord
 from agenda.models import Task
 from budgets.models import Budget, BudgetLine
 from clients.models import Client
+from documents.file_access import DEMO_DOCUMENTS_DIR, demo_document_name
+from documents.models import Document
 from matters.models import Matter
 
 
@@ -109,6 +111,25 @@ class Command(BaseCommand):
                 Matter,
                 create_matter,
                 legacy_lookup={"reference": matter_data["reference"]} if sample.get("legacy_matter") else None,
+            )
+            try:
+                document_name = demo_document_name(sample["key"])
+            except ValueError as error:
+                raise CommandError(str(error)) from error
+            if not (DEMO_DOCUMENTS_DIR / f"{sample['key']}.docx").is_file():
+                raise CommandError(f"Falta el documento de demostración del expediente {matter_data['reference']}.")
+            get_seeded_object(
+                f"document:{sample['key']}",
+                Document,
+                lambda: Document.objects.create(
+                    client=matter.client,
+                    matter=matter,
+                    title=f"Nota de trabajo: {matter_data['title']}",
+                    original_filename=f"expediente-{sample['key']}.docx",
+                    file=document_name,
+                    notes="Documento ficticio de demostración.",
+                    uploaded_by=author,
+                ),
             )
             budget_data = sample["budget"]
 

@@ -11,6 +11,8 @@ from docx.opc.exceptions import PackageNotFoundError
 from pypdf import PdfReader
 from pypdf.errors import PdfReadError
 
+from documents.file_access import open_document
+
 
 MAX_FILE_BYTES = 10 * 1024 * 1024
 MAX_TEXT_CHARS = 12000
@@ -23,7 +25,7 @@ def extract_document(document):
     if extension not in {".pdf", ".docx", ".txt", ".eml"}:
         return {"error": "Formato no compatible. El formato DOC antiguo no se puede leer."}
     try:
-        with document.file.open("rb") as source:
+        with open_document(document) as source:
             data = source.read(MAX_FILE_BYTES + 1)
         if len(data) > MAX_FILE_BYTES:
             return {"error": "El documento supera el límite de lectura."}

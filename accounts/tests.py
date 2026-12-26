@@ -1,17 +1,24 @@
+import json
 import os
+import tempfile
 from datetime import timedelta
+from io import BytesIO
+from pathlib import Path
 from unittest.mock import patch
 
+from docx import Document as WordDocument
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
 from agenda.models import Task
 from budgets.models import Budget, BudgetLine
 from clients.models import Client as CrmClient
+from documents.file_access import open_document
+from documents.models import Document
 from matters.models import Matter
 
 
@@ -166,6 +173,72 @@ class UserManagementTests(TestCase):
 
 
 class SeedDemoTests(TestCase):
+    @patch.dict(os.environ, {"DEMO_USERNAME": "demo", "DEMO_PASSWORD": "initial-test-password"}, clear=False)
+    def test_seeded_documents_are_readable_without_media_and_survive_reseeding(self):
+        data_path = Path(__file__).parent / "management" / "data" / "demo.json"
+        cases = json.loads(data_path.read_text(encoding="utf-8"))["clients"]
+        with tempfile.TemporaryDirectory() as directory, override_settings(MEDIA_ROOT=directory):
+            call_command("seed_demo", verbosity=0)
+            self.assertEqual(Document.objects.count(), len(cases))
+            for sample in cases:
+                matter = Matter.objects.get(reference=sample["matter"]["reference"])
+                document = matter.documents.get()
+                self.assertEqual(document.client_id, matter.client_id)
+                self.assertEqual(document.file.name, f"demo/{sample['key']}.docx")
+                with open_document(document) as source:
+                    word = WordDocument(source)
+                    text = "\n".join(paragraph.text for paragraph in word.paragraphs)
+                    table_text = " ".join(cell.text for table in word.tables for row in table.rows for cell in row.cells)
+                self.assertIn("FICTICIO", text)
+                self.assertIn(sample["matter"]["reference"], table_text)
+                self.assertIn(sample["client"]["full_name"], table_text)
+                self.assertGreater(len(text), 500)
+            self.assertEqual(list(Path(directory).iterdir()), [])
+            document = Matter.objects.get(reference="2026-001").documents.get()
+            document.title = "Título modificado"
+            document.save(update_fields=["title"])
+            call_command("seed_demo", verbosity=0)
+            document.refresh_from_db()
+            self.assertEqual(document.title, "Título modificado")
+            self.assertEqual(Document.objects.count(), len(cases))
+            document.delete()
+            call_command("seed_demo", verbosity=0)
+            self.assertEqual(Document.objects.count(), len(cases))
+            self.assertTrue(Matter.objects.get(reference="2026-001").documents.exists())
+
+    @patch.dict(os.environ, {"DEMO_USERNAME": "demo", "DEMO_PASSWORD": "initial-test-password"}, clear=False)
+    def test_demo_document_download_and_assistant_read_use_packaged_file(self):
+        from ai_assistant.document_text import extract_document
+
+        with tempfile.TemporaryDirectory() as directory, override_settings(MEDIA_ROOT=directory):
+            call_command("seed_demo", verbosity=0)
+            document = Matter.objects.get(reference="2026-001").documents.get()
+            self.client.force_login(get_user_model().objects.get(username="demo"))
+            for name, pk in (("clients:detail", document.client_id), ("matters:detail", document.matter_id)):
+                self.assertContains(self.client.get(reverse(name, args=[pk])), '<span class="file-icon">DOCX</span>', html=True)
+            response = self.client.get(reverse("documents:download", args=[document.pk]))
+            self.assertEqual(response.status_code, 200)
+            word = WordDocument(BytesIO(b"".join(response.streaming_content)))
+            response.close()
+            self.assertIn("Nota de revisión de facturas", "\n".join(p.text for p in word.paragraphs))
+            self.assertIn("1.100,00", extract_document(document)["text"])
+            unregistered = Document.objects.create(
+                client=document.client, matter=document.matter, title="Otro",
+                original_filename="otro.docx", file=document.file.name, uploaded_by=document.uploaded_by,
+            )
+            with self.assertRaises(FileNotFoundError):
+                open_document(unregistered)
+
+    @patch.dict(os.environ, {"DEMO_USERNAME": "demo"}, clear=False)
+    def test_seed_reports_a_missing_packaged_document_and_rolls_back(self):
+        with tempfile.TemporaryDirectory() as directory, patch(
+            "accounts.management.commands.seed_demo.DEMO_DOCUMENTS_DIR", Path(directory)
+        ):
+            with self.assertRaisesMessage(CommandError, "Falta el documento de demostración"):
+                call_command("seed_demo", verbosity=0)
+        self.assertFalse(CrmClient.objects.exists())
+        self.assertFalse(Document.objects.exists())
+
     @patch.dict(os.environ, {"DEMO_USERNAME": "demo", "DEMO_PASSWORD": "initial-test-password"}, clear=False)
     def test_seed_creates_complete_related_demo_data(self):
         call_command("seed_demo", verbosity=0)

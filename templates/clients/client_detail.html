@@ -45,7 +45,7 @@
   {% if documents %}
     <div class="compact-list">
       {% for document in documents %}
-        <div class="compact-row document-row"><span class="file-icon">PDF</span><span class="compact-copy"><strong>{{ document.title }}</strong><small>{{ document.original_filename }} · {{ document.uploaded_at|date:"j M Y" }}</small></span><a class="button button-text button-small" href="{% url 'documents:download' document.pk %}">Abrir <span class="material-symbols-outlined inline-icon" aria-hidden="true">open_in_new</span></a></div>
+        <div class="compact-row document-row"><span class="file-icon">{{ document.original_filename|slice:"-4:"|upper }}</span><span class="compact-copy"><strong>{{ document.title }}</strong><small>{{ document.original_filename }} · {{ document.uploaded_at|date:"j M Y" }}</small></span><a class="button button-text button-small" href="{% url 'documents:download' document.pk %}">Abrir <span class="material-symbols-outlined inline-icon" aria-hidden="true">open_in_new</span></a></div>
       {% endfor %}
     </div>
   {% else %}

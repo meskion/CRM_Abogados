@@ -88,7 +88,7 @@ Estas cuentas están destinadas exclusivamente a probar la aplicación con datos
 
 Al desactivar una cuenta se conservan sus tareas y eventos personales, pero no se pueden consultar ni reasignar desde otra cuenta; será necesario reactivarla para acceder a ellos.
 
-`seed_demo` carga los datos ficticios desde [`demo.json`](accounts/management/data/demo.json): 20 clientes, cada uno con un expediente y un presupuesto, y 10 tareas para cada empleado. Los vencimientos y las fechas de los presupuestos se calculan respecto al día de su creación; no cambian en las ejecuciones posteriores.
+`seed_demo` carga los datos ficticios desde [`demo.json`](accounts/management/data/demo.json): 20 clientes, cada uno con un expediente, un presupuesto y un documento Word ficticio, y 10 tareas para cada empleado. Los documentos de ejemplo se incluyen en el repositorio y se leen desde el código desplegado, sin depender del almacenamiento temporal de archivos subidos. Son públicos y no tienen valor jurídico. Si se modifican los datos de un expediente, el contenido fijo del documento no cambia automáticamente. Los vencimientos y las fechas de los presupuestos se calculan respecto al día de su creación; no cambian en las ejecuciones posteriores.
 
 El comando configura la contraseña inicial mediante `DEMO_PASSWORD` y `DEMO_USERNAME` permite elegir el nombre inicial de `demo`, que no puede coincidir con ninguna de las otras cuentas de demostración. Las variables se aplican al crear las cuentas, pero no modifican las existentes. Al volver a ejecutar el comando se conservan los cambios en los registros de demostración, incluso si se han renombrado. Si se elimina uno, el comando lo vuelve a crear; los registros de ejemplo anteriores a esta versión se reutilizan cuando se identifican por su nombre o referencia originales. Los datos y teléfonos son inventados y los correos utilizan dominios reservados para pruebas.
 
@@ -162,7 +162,7 @@ La vista previa es pública y **descartable**:
 
 - Las cuentas de demostración, incluida la administradora, son públicas y cualquier persona puede utilizarlas para modificar usuarios y datos.
 - El servicio web gratuito se duerme tras 15 minutos sin tráfico y puede tardar cerca de un minuto en volver.
-- Los archivos subidos se guardan en el sistema efímero del servicio y pueden perderse al dormir, reiniciar o desplegar. La ficha del documento en PostgreSQL podría seguir visible aunque el archivo ya no exista.
+- Los documentos de ejemplo incluidos en el repositorio forman parte del despliegue. Los archivos subidos por usuarios se guardan en el sistema efímero y pueden perderse al dormir, reiniciar o desplegar; su ficha en PostgreSQL podría seguir visible aunque el archivo ya no exista.
 - El PostgreSQL gratuito está limitado a 1 GB, expira a los 30 días y no tiene copias de seguridad.
 
 Consulta la [documentación de Render sobre sus servicios gratuitos](https://render.com/docs/free) para conocer los límites vigentes.
