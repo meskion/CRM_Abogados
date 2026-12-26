@@ -1,10 +1,12 @@
 from django import forms
 from django.forms import BaseInlineFormSet, inlineformset_factory
 
+from matters.forms import ClientMatterFormMixin
+
 from .models import Budget, BudgetLine
 
 
-class BudgetForm(forms.ModelForm):
+class BudgetForm(ClientMatterFormMixin, forms.ModelForm):
     class Meta:
         model = Budget
         fields = ["client", "matter", "date", "status", "vat_rate", "notes"]

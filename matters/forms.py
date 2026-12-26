@@ -5,6 +5,26 @@ from clients.models import Client
 from .models import Matter
 
 
+class ClientMatterSelect(forms.Select):
+    def create_option(self, name, value, label, selected, index, subindex=None, attrs=None):
+        option = super().create_option(name, value, label, selected, index, subindex, attrs)
+        matter = getattr(value, "instance", None)
+        if matter is not None:
+            option["attrs"]["data-client-id"] = matter.client_id
+        return option
+
+
+class ClientMatterFormMixin:
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        field = self.fields["matter"]
+        field.widget = ClientMatterSelect(attrs={
+            **field.widget.attrs,
+            "data-client-field": self.add_prefix("client"),
+        })
+        field.widget.choices = field.choices
+
+
 class MatterForm(forms.ModelForm):
     class Meta:
         model = Matter

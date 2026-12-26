@@ -1,13 +1,18 @@
 from django import forms
 from django.contrib.auth import get_user_model
 
+from portal.models import PORTAL_GROUP
+
 from .models import Event, Task
 
 
 class AssigneeFormMixin:
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["assignee"].queryset = get_user_model().objects.filter(is_active=True).order_by("username")
+        self.fields["assignee"].queryset = (
+            get_user_model().objects.filter(is_active=True, portal_account__isnull=True)
+            .exclude(groups__name=PORTAL_GROUP).order_by("username")
+        )
 
 
 class TaskForm(AssigneeFormMixin, forms.ModelForm):

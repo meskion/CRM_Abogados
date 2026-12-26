@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Subir documento{% endblock %}
 {% block breadcrumb %}<a href="{% url 'documents:list' %}">Documentos</a> <span>/</span> Subir documento{% endblock %}
 {% block content %}
@@ -21,3 +22,4 @@
   <div class="form-actions"><a class="button button-text" href="{% url 'documents:list' %}">Cancelar</a><button class="button button-primary" type="submit">Guardar documento <span>→</span></button></div>
 </form>
 {% endblock %}
+{% block extra_scripts %}<script defer src="{% static 'js/client_matter.js' %}"></script>{% endblock %}

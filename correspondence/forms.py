@@ -1,12 +1,13 @@
 from django import forms
 
 from clients.models import Client
+from matters.forms import ClientMatterFormMixin
 from matters.models import Matter
 
 from .services import MAX_BODY_LENGTH
 
 
-class OutboundEmailForm(forms.Form):
+class OutboundEmailForm(ClientMatterFormMixin, forms.Form):
     client = forms.ModelChoiceField(label="Cliente", queryset=Client.objects.order_by("full_name"))
     matter = forms.ModelChoiceField(label="Expediente", queryset=Matter.objects.select_related("client"), required=False)
     subject = forms.CharField(label="Asunto", max_length=255)

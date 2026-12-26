@@ -3,14 +3,16 @@ from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
 from django.db import IntegrityError, transaction
 from django.test import Client as HttpClient, TestCase
 from django.urls import reverse
 from django.utils import timezone
 
 from matters.models import Matter
+from portal.models import PORTAL_GROUP, PortalAccount
 
-from .forms import EventForm
+from .forms import EventForm, TaskForm
 from .models import Event, SimulatedNotice, Task
 from .services import alerts_for_user, simulate_alerts
 
@@ -58,6 +60,37 @@ class AgendaTests(TestCase):
         task.refresh_from_db()
         self.assertEqual(task.status, Task.Status.COMPLETED)
         self.assertEqual(task.priority, Task.Priority.URGENT)
+
+    def test_assignees_exclude_portal_accounts_and_group_members(self):
+        users = get_user_model()
+        portal_user = users.objects.create_user(username="cliente")
+        PortalAccount.objects.create(user=portal_user, client=self.matter.client, email="cliente@example.test")
+        group_user = users.objects.create_user(username="grupo_portal")
+        group_user.groups.add(Group.objects.create(name=PORTAL_GROUP))
+        inactive_user = users.objects.create_user(username="inactivo", is_active=False)
+        admin = users.objects.create_user(username="admin", is_staff=True)
+        for form_class in (TaskForm, EventForm):
+            choices = form_class().fields["assignee"].queryset
+            self.assertEqual(set(choices), {self.user, self.other, admin})
+            self.assertNotIn(portal_user, choices)
+            self.assertNotIn(group_user, choices)
+            self.assertNotIn(inactive_user, choices)
+
+        payloads = [
+            ("agenda:task_create", {"title": "Tarea", "matter": self.matter.pk,
+                                    "due_date": "2026-12-30", "status": Task.Status.PENDING,
+                                    "priority": Task.Priority.MEDIUM}),
+            ("agenda:event_create", {"title": "Cita", "matter": self.matter.pk,
+                                     "kind": Event.Kind.APPOINTMENT, "starts_at": "2026-12-30T12:00",
+                                     "status": Event.Status.PENDING}),
+        ]
+        for url, data in payloads:
+            for user in (portal_user, group_user):
+                response = self.client.post(reverse(url), {**data, "assignee": user.pk})
+                self.assertEqual(response.status_code, 200)
+                self.assertIn("assignee", response.context["form"].errors)
+        self.assertFalse(Task.objects.exists())
+        self.assertFalse(Event.objects.exists())
 
     def test_unassigned_user_can_view_tasks_but_not_modify_them_or_access_events(self):
         task = self.task("Tarea ajena", 0, self.other)

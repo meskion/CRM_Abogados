@@ -1,12 +1,13 @@
 from django import forms
 
 from clients.models import Client
+from matters.forms import ClientMatterFormMixin
 from matters.models import Matter
 
 from .models import Document
 
 
-class DocumentForm(forms.ModelForm):
+class DocumentForm(ClientMatterFormMixin, forms.ModelForm):
     class Meta:
         model = Document
         fields = ["client", "matter", "title", "file", "notes"]

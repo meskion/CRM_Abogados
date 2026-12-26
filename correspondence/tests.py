@@ -14,6 +14,7 @@ from clients.models import Client
 from matters.models import Matter
 
 from .models import EmailRecord
+from .forms import OutboundEmailForm
 
 
 WEBHOOK_SECRET = "whsec_" + base64.b64encode(b"webhook-demo-test-secret").decode()
@@ -77,6 +78,17 @@ class CorrespondenceTests(TestCase):
         self.assertEqual(mocked_send.call_args.args[0]["to"], ["client@example.test"])
         self.assertEqual(mocked_send.call_args.args[0]["reply_to"], "replies@example.test")
         self.assertContains(self.client.get(response["Location"]), "entrega no confirmada")
+
+    def test_compose_matter_choices_identify_their_client(self):
+        html = str(OutboundEmailForm()["matter"])
+        self.assertIn('data-client-field="client"', html)
+        self.assertIn(f'<option value="{self.matter.pk}" data-client-id="{self.client_record.pk}"', html)
+        self.assertIn(f'<option value="{self.other_matter.pk}" data-client-id="{self.other_client.pk}"', html)
+        response = self.client.get(reverse("correspondence:compose"), {
+            "client": self.client_record.pk, "matter": self.matter.pk,
+        })
+        self.assertEqual(str(response.context["form"]["matter"].value()), str(self.matter.pk))
+        self.assertContains(response, "js/client_matter.js")
 
     @patch("correspondence.services.resend.Emails.send")
     def test_unapproved_or_unconfigured_send_is_blocked(self, mocked_send):

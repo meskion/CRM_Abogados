@@ -26,4 +26,4 @@
   <div class="form-actions"><a class="button button-text" href="{% if budget %}{% url 'budgets:detail' budget.pk %}{% else %}{% url 'budgets:list' %}{% endif %}">Cancelar</a><button class="button button-primary" type="submit">Guardar presupuesto</button></div>
 </form>
 {% endblock %}
-{% block extra_scripts %}<script defer src="{% static 'js/budget_form.js' %}"></script>{% endblock %}
+{% block extra_scripts %}<script defer src="{% static 'js/budget_form.js' %}"></script><script defer src="{% static 'js/client_matter.js' %}"></script>{% endblock %}

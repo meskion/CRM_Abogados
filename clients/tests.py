@@ -12,6 +12,7 @@ from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
+from documents.forms import DocumentForm
 from documents.models import Document
 from documents.validators import MAX_DOCUMENT_SIZE, validate_document_file
 from matters.models import Matter
@@ -179,6 +180,22 @@ class CrmWorkflowTests(TestCase):
             response,
             f"/login/?next=/documents/{document.pk}/download/",
         )
+
+    def test_document_matter_choices_identify_their_client(self):
+        client = self.create_client()
+        other_client = self.create_client("Otro cliente")
+        matters = [
+            Matter.objects.create(reference=f"TEST-{index}", title="Asunto", client=owner,
+                                  created_by=self.user, updated_by=self.user)
+            for index, owner in enumerate((client, other_client))
+        ]
+        response = self.client.get(reverse("documents:upload"), {"client": client.pk})
+        html = str(response.context["form"]["matter"])
+        self.assertIn('data-client-field="client"', html)
+        self.assertIn(f'<option value="{matters[0].pk}" data-client-id="{client.pk}"', html)
+        self.assertIn(f'<option value="{matters[1].pk}" data-client-id="{other_client.pk}"', html)
+        self.assertContains(response, "js/client_matter.js")
+        self.assertIn('data-client-field="prefijo-client"', str(DocumentForm(prefix="prefijo")["matter"]))
 
     def test_document_rejects_unsupported_file_extension(self):
         client = self.create_client()

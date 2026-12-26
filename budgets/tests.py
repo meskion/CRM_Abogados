@@ -8,6 +8,7 @@ from clients.models import Client
 from matters.models import Matter
 
 from .models import Budget, BudgetLine
+from .forms import BudgetForm
 
 
 class BudgetTests(TestCase):
@@ -192,6 +193,17 @@ class BudgetTests(TestCase):
         response = self.client.get(reverse("budgets:create"), {"client": self.customer.pk, "matter": self.matter.pk})
         self.assertEqual(str(response.context["form"]["client"].value()), str(self.customer.pk))
         self.assertEqual(str(response.context["form"]["matter"].value()), str(self.matter.pk))
+
+    def test_matter_choices_identify_their_client(self):
+        html = str(BudgetForm()["matter"])
+        self.assertIn('data-client-field="client"', html)
+        self.assertIn(f'<option value="{self.matter.pk}" data-client-id="{self.customer.pk}"', html)
+        self.assertIn(f'<option value="{self.other_matter.pk}" data-client-id="{self.other_customer.pk}"', html)
+        self.assertContains(self.client.get(reverse("budgets:create")), "js/client_matter.js")
+        budget = self.create_budget()
+        response = self.client.get(reverse("budgets:edit", args=[budget.pk]))
+        self.assertEqual(response.context["form"]["matter"].value(), self.matter.pk)
+        self.assertContains(response, "js/client_matter.js")
 
     def test_cannot_change_client_of_matter_with_budget(self):
         self.create_budget()
