@@ -133,6 +133,8 @@ El asistente está disponible para empleados y administradores desde el botón f
 
 La conversación se conserva en `sessionStorage` del navegador, separada por sesión y expediente, hasta cerrar la pestaña; puede borrarse con «Nueva conversación». Los mensajes no se guardan en la base de datos, aunque sí se conservan identificadores de acciones para evitar duplicados al reintentar una misma consulta. El chat requiere JavaScript. No utilices navegadores compartidos para información sensible.
 
+Las respuestas del asistente admiten formato Markdown, como listas, enlaces y texto destacado. El contenido se sanea antes de mostrarse; no se cargan imágenes incluidas en las respuestas. Las bibliotecas Marked 18.4.4 y DOMPurify 3.5.2 se sirven localmente, con sus licencias en `static/vendor`.
+
 Las herramientas MCP se ejecutan dentro de la aplicación mediante FastMCP, sin abrir un servidor MCP público. Pueden leer TXT UTF-8, EML de texto, DOCX y PDF con texto; no realizan OCR ni leen DOC antiguo o archivos protegidos. Se leen hasta 20 páginas de PDF y 12.000 caracteres por documento, y se indica si se recortan. Las listas están limitadas y los archivos efímeros de Render pueden haber desaparecido.
 
 ### Configuración y costes

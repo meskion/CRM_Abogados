@@ -23,9 +23,28 @@
     const type = label === "Tú" ? "user" : label === "Acción" ? "action" : "reply";
     item.className = `assistant-message assistant-message--${type}`;
     const heading = document.createElement("strong");
+    heading.className = "assistant-message-label";
     heading.textContent = label;
-    const content = document.createElement("p");
-    content.textContent = text;
+    const content = document.createElement("div");
+    content.className = "assistant-message-content";
+    if (type === "reply" && window.marked && window.DOMPurify && window.DOMPurify.isSupported) {
+      const html = window.marked.parse(text, {breaks: true});
+      content.append(window.DOMPurify.sanitize(html, {
+        RETURN_DOM_FRAGMENT: true,
+        ALLOWED_TAGS: ["p", "br", "strong", "em", "del", "ul", "ol", "li", "blockquote", "pre", "code", "a", "h1", "h2", "h3", "h4", "h5", "h6", "hr", "table", "thead", "tbody", "tr", "th", "td"],
+        ALLOWED_ATTR: ["href", "title"],
+        ALLOW_DATA_ATTR: false,
+        ALLOW_ARIA_ATTR: false,
+      }));
+    } else {
+      content.textContent = text;
+      if (type === "reply") {
+        const warning = document.createElement("p");
+        warning.className = "assistant-format-warning";
+        warning.textContent = "No se ha podido aplicar el formato; se muestra la respuesta como texto.";
+        content.prepend(warning);
+      }
+    }
     item.append(heading, content);
     transcript.append(item);
     transcript.scrollTop = transcript.scrollHeight;
