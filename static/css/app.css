@@ -1156,7 +1156,7 @@ tbody tr:hover {
 }
 
 .detail-card {
-  min-height: 250px;
+  min-height: 125px;
   padding: 19px;
 }
 

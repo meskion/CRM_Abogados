@@ -3,16 +3,19 @@ from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db.models import Case, IntegerField, Value, When
+from django.core import signing
+from django.db import transaction
+from django.db.models import Case, IntegerField, Q, Value, When
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from .forms import EventForm, TaskForm
-from .models import Event, Task
-from .services import simulate_alerts
+from .deadlines import AndalusianCalendar, CalendarError, calculate_deadline, deadline_datetime, refresh_deadlines
+from .forms import CalculatedDeadlineForm, EventForm, TaskForm
+from .models import CalculatedDeadline, Event, Task
+from .services import deadline_warnings, simulate_alerts
 
 
 def calendar_period(mode, selected):
@@ -37,8 +40,11 @@ def calendar_view(request):
         start, end, previous, following = calendar_period(mode, selected)
     except (ValueError, OverflowError):
         raise Http404("Fecha de agenda no válida.")
+    refresh_deadlines(request.user)
     tasks = Task.objects.filter(assignee=request.user, due_date__gte=start, due_date__lt=end).select_related("matter")
-    events = Event.objects.filter(assignee=request.user, starts_at__date__gte=start, starts_at__date__lt=end).select_related("matter")
+    events = Event.objects.filter(assignee=request.user, starts_at__date__gte=start, starts_at__date__lt=end).filter(
+        Q(calculated_deadline__isnull=True) | Q(calculated_deadline__last_error="")
+    ).select_related("matter", "calculated_deadline")
     days = {start + timedelta(days=n): [] for n in range((end - start).days)}
     for task in tasks:
         days[task.due_date].append({"object": task, "type": "task"})
@@ -49,6 +55,7 @@ def calendar_view(request):
         "mode": mode, "selected": selected, "previous": previous, "following": following,
         "days": days.items(), "today": timezone.localdate(),
         "leading_blanks": range(start.weekday()) if mode == "month" else (),
+        "deadline_warnings": deadline_warnings(request.user),
     })
 
 
@@ -117,7 +124,8 @@ def task_status(request, pk):
 
 @login_required
 def event_detail(request, pk):
-    event = get_object_or_404(Event.objects.select_related("matter", "assignee"), pk=pk, assignee=request.user)
+    refresh_deadlines(request.user)
+    event = get_object_or_404(Event.objects.select_related("matter", "assignee", "calculated_deadline"), pk=pk, assignee=request.user)
     return render(request, "agenda/detail.html", {"event": event})
 
 
@@ -140,6 +148,8 @@ def task_form(request, pk=None):
 @login_required
 def event_form(request, pk=None):
     event = get_object_or_404(Event, pk=pk, assignee=request.user) if pk else None
+    if event and hasattr(event, "calculated_deadline"):
+        return redirect("agenda:calculated_edit", pk=event.pk)
     initial = {} if event else {"assignee": request.user, "matter": request.GET.get("matter"), "kind": Event.Kind.APPOINTMENT}
     form = EventForm(request.POST or None, instance=event, initial=initial)
     if request.method == "POST" and form.is_valid():
@@ -151,6 +161,102 @@ def event_form(request, pk=None):
         messages.success(request, "El evento se ha guardado.")
         return redirect("agenda:calendar")
     return render(request, "agenda/form.html", {"form": form, "object_name": "evento", "is_edit": bool(pk)})
+
+
+@login_required
+def calculated_deadline_form(request, pk=None):
+    event = get_object_or_404(Event.objects.select_related("calculated_deadline"), pk=pk, assignee=request.user) if pk else None
+    if event and not hasattr(event, "calculated_deadline"):
+        raise Http404
+    deadline = event.calculated_deadline if event else None
+    initial = {
+        "assignee": event.assignee_id if event else request.user.pk,
+        "matter": event.matter_id if event else request.GET.get("matter"),
+    }
+    if event:
+        initial.update({
+            "title": event.title, "status": event.status, "description": event.description,
+            "notification_date": deadline.notification_date, "working_days": deadline.working_days,
+            "province": deadline.province, "municipality": deadline.municipality,
+        })
+    form = CalculatedDeadlineForm(request.POST or None, initial=initial)
+    preview = None
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        try:
+            result, fingerprint, excluded = calculate_deadline(
+                data["notification_date"], data["working_days"], data["province"], data["municipality"],
+                AndalusianCalendar(),
+            )
+        except CalendarError as exc:
+            form.add_error(None, str(exc))
+        else:
+            snapshot = {
+                "user": request.user.pk, "event": event.pk if event else None,
+                "title": data["title"], "matter": data["matter"].pk, "assignee": data["assignee"].pk,
+                "notification_date": data["notification_date"].isoformat(), "working_days": data["working_days"],
+                "province": data["province"], "municipality": data["municipality"],
+                "status": data["status"], "description": data["description"],
+                "result": result.isoformat(), "fingerprint": fingerprint,
+            }
+            token = request.POST.get("confirmation")
+            confirmed = False
+            if token:
+                try:
+                    confirmed = signing.loads(token, salt="agenda.deadline-preview", max_age=900) == snapshot
+                except signing.BadSignature:
+                    confirmed = False
+                if not confirmed:
+                    form.add_error(None, "Los datos o el calendario han cambiado, o la vista previa ha caducado. Revisa el nuevo resultado.")
+            if not confirmed:
+                preview = {
+                    "result": result, "excluded": excluded,
+                    "token": signing.dumps(snapshot, salt="agenda.deadline-preview"),
+                }
+            else:
+                with transaction.atomic():
+                    if event is None:
+                        event = Event(kind=Event.Kind.DEADLINE, created_by=request.user)
+                    event.title = data["title"]
+                    event.matter = data["matter"]
+                    event.assignee = data["assignee"]
+                    event.status = data["status"]
+                    event.description = data["description"]
+                    event.starts_at = deadline_datetime(result)
+                    event.updated_by = request.user
+                    event.full_clean()
+                    event.save()
+                    CalculatedDeadline.objects.update_or_create(event=event, defaults={
+                        "notification_date": data["notification_date"], "working_days": data["working_days"],
+                        "province": data["province"], "municipality": data["municipality"],
+                        "calendar_fingerprint": fingerprint, "needs_review": False, "last_error": "",
+                        "checked_at": timezone.now(),
+                    })
+                messages.success(request, "El plazo orientativo se ha calculado y guardado. Revísalo antes de utilizarlo.")
+                if event.assignee_id != request.user.pk:
+                    return redirect("agenda:calendar")
+                return redirect("agenda:event_detail", pk=event.pk)
+    return render(request, "agenda/calculated_form.html", {"form": form, "is_edit": bool(event), "preview": preview})
+
+
+@login_required
+@require_POST
+def acknowledge_deadline(request, pk):
+    deadline = get_object_or_404(CalculatedDeadline.objects.select_related("event"), event_id=pk, event__assignee=request.user)
+    refresh_deadlines(request.user, deadline.event.matter)
+    with transaction.atomic():
+        deadline = get_object_or_404(
+            CalculatedDeadline.objects.select_for_update(), event_id=pk, event__assignee=request.user,
+        )
+        if deadline.last_error:
+            messages.error(request, "No se puede confirmar la revisión mientras falle el calendario.")
+        elif request.POST.get("fingerprint") != deadline.calendar_fingerprint:
+            messages.error(request, "El calendario ha cambiado de nuevo. Revisa el resultado actualizado.")
+        else:
+            deadline.needs_review = False
+            deadline.save(update_fields=["needs_review"])
+            messages.success(request, "Se ha marcado el cambio del calendario como revisado.")
+    return redirect("agenda:event_detail", pk=pk)
 
 
 @login_required

@@ -5,6 +5,7 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 
 from agenda.models import Event, Task
+from agenda.deadlines import refresh_deadlines
 from budgets.models import Budget
 from correspondence.models import EmailRecord
 from documents.models import Document
@@ -29,9 +30,10 @@ def matter_list(request):
 @login_required
 def matter_detail(request, pk):
     matter = get_object_or_404(Matter.objects.select_related("client"), pk=pk)
+    refresh_deadlines(request.user, matter)
     documents = Document.objects.filter(matter=matter).order_by("-uploaded_at")
     tasks = Task.objects.filter(matter=matter, assignee=request.user)
-    events = Event.objects.filter(matter=matter, assignee=request.user)
+    events = Event.objects.filter(matter=matter, assignee=request.user).select_related("calculated_deadline")
     return render(
         request,
         "matters/matter_detail.html",

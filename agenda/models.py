@@ -80,6 +80,28 @@ class Event(models.Model):
         return self.title
 
 
+class CalculatedDeadline(models.Model):
+    class Province(models.TextChoices):
+        ALMERIA = "ALMERÍA", "Almería"
+        CADIZ = "CÁDIZ", "Cádiz"
+        CORDOBA = "CÓRDOBA", "Córdoba"
+        GRANADA = "GRANADA", "Granada"
+        HUELVA = "HUELVA", "Huelva"
+        JAEN = "JAÉN", "Jaén"
+        MALAGA = "MÁLAGA", "Málaga"
+        SEVILLA = "SEVILLA", "Sevilla"
+
+    event = models.OneToOneField(Event, on_delete=models.CASCADE, related_name="calculated_deadline")
+    notification_date = models.DateField("fecha efectiva de notificación")
+    working_days = models.PositiveSmallIntegerField("días hábiles")
+    province = models.CharField("provincia", max_length=20, choices=Province.choices)
+    municipality = models.CharField("municipio del órgano judicial", max_length=120)
+    calendar_fingerprint = models.CharField(max_length=64)
+    needs_review = models.BooleanField(default=False)
+    last_error = models.CharField(max_length=300, blank=True)
+    checked_at = models.DateTimeField()
+
+
 class SimulatedNotice(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     task = models.ForeignKey(Task, on_delete=models.CASCADE, null=True, blank=True)

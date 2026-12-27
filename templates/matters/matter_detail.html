@@ -49,7 +49,7 @@
         <a class="compact-row" href="{% url 'agenda:task_detail' task.pk %}"><span class="material-symbols-outlined compact-symbol" aria-hidden="true">task</span><span class="compact-copy"><strong>{{ task.title }}</strong><small>Tarea · {{ task.due_date|date:"d/m/Y" }} · {{ task.get_status_display }}</small></span><span class="material-symbols-outlined row-arrow inline-icon" aria-hidden="true">arrow_forward</span></a>
       {% endfor %}
       {% for event in events %}
-        <a class="compact-row" href="{% url 'agenda:event_detail' event.pk %}"><span class="material-symbols-outlined compact-symbol" aria-hidden="true">calendar_month</span><span class="compact-copy"><strong>{{ event.title }}</strong><small>{{ event.get_kind_display }} · {{ event.starts_at|date:"d/m/Y H:i" }} · {{ event.get_status_display }}</small></span><span class="material-symbols-outlined row-arrow inline-icon" aria-hidden="true">arrow_forward</span></a>
+        <a class="compact-row" href="{% url 'agenda:event_detail' event.pk %}"><span class="material-symbols-outlined compact-symbol" aria-hidden="true">calendar_month</span><span class="compact-copy"><strong>{{ event.title }}</strong><small>{{ event.get_kind_display }} · {% if event.calculated_deadline.last_error %}Fecha no disponible: revisar{% elif event.calculated_deadline %}{{ event.starts_at|date:"d/m/Y" }} · Orientativo{% if event.calculated_deadline.needs_review %} · Revisar cambio{% endif %}{% else %}{{ event.starts_at|date:"d/m/Y H:i" }}{% endif %} · {{ event.get_status_display }}</small></span><span class="material-symbols-outlined row-arrow inline-icon" aria-hidden="true">arrow_forward</span></a>
       {% endfor %}
     </div>
   {% else %}

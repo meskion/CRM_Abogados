@@ -1,0 +1,13 @@
+{% if deadline_warnings %}
+<div class="upload-warning agenda-warning" role="alert">
+  <span class="material-symbols-outlined inline-icon" aria-hidden="true">warning</span>
+  <div>
+    <strong>Hay plazos calculados que requieren atención.</strong>
+    {% for deadline in deadline_warnings %}
+      <p><a href="{% url 'agenda:event_detail' deadline.event_id %}">{{ deadline.event.title }}</a>:
+        {% if deadline.last_error %}{{ deadline.last_error }} La fecha no está disponible hasta que se pueda recalcular.
+        {% else %}El calendario ha cambiado; revisa el resultado.{% endif %}</p>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}

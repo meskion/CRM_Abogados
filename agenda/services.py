@@ -3,13 +3,24 @@ from datetime import timedelta
 from django.db.models import Q
 from django.utils import timezone
 
-from .models import Event, SimulatedNotice, Task
+from .deadlines import refresh_deadlines
+from .models import CalculatedDeadline, Event, SimulatedNotice, Task
 
 
 ALERT_DAYS = 7
 
 
+def deadline_warnings(user, matter=None):
+    warnings = CalculatedDeadline.objects.filter(event__assignee=user).filter(
+        Q(needs_review=True) | ~Q(last_error="")
+    ).select_related("event")
+    if matter is not None:
+        warnings = warnings.filter(event__matter=matter)
+    return warnings
+
+
 def alerts_for_user(user, today=None, now=None):
+    refresh_deadlines(user)
     now = now or timezone.now()
     today = today or timezone.localdate(now)
     last_day = today + timedelta(days=ALERT_DAYS)
@@ -21,7 +32,9 @@ def alerts_for_user(user, today=None, now=None):
     ).filter(
         Q(kind=Event.Kind.DEADLINE)
         | Q(kind=Event.Kind.APPOINTMENT, starts_at__gte=now)
-    ).select_related("matter")
+    ).filter(
+        Q(calculated_deadline__isnull=True) | Q(calculated_deadline__last_error="")
+    ).select_related("matter", "calculated_deadline")
     return tasks, events
 
 

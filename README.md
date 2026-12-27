@@ -14,7 +14,7 @@ La aplicación permite:
 - Crear, editar y buscar expedientes vinculados a un cliente.
 - Subir y buscar documentos asociados a un cliente y, opcionalmente, a un expediente.
 - Descargar documentos después de iniciar sesión.
-- Gestionar tareas, citas y vencimientos manuales asignados a cada usuario, con vistas de agenda de día, semana y mes.
+- Gestionar tareas, citas y vencimientos asignados a cada usuario, con vistas de agenda de día, semana y mes. Calcular de forma orientativa ciertos plazos civiles ficticios en Andalucía.
 - Consultar tareas propias o de todo el despacho en un tablero Kanban, filtrarlas por estado y ordenarlas por prioridad. Solo el responsable puede editarlas o cambiar su estado; las tareas de otros usuarios se pueden consultar.
 - Consultar los detalles de cada tarea o evento y acceder a su edición; los expedientes muestran los elementos vinculados asignados al usuario.
 - Ver avisos personales en el panel y registrar avisos externos simulados al entrar.
@@ -29,7 +29,17 @@ Las tareas pueden estar pendientes, en curso o completadas y tener prioridad baj
 
 Las tareas y los eventos solo pueden asignarse a usuarios activos del despacho, no a cuentas del portal. En correos salientes, presupuestos y documentos, el selector de expediente se filtra al elegir un cliente si JavaScript está activado; el servidor comprueba la asociación en cualquier caso.
 
-Los avisos personales incluyen desde hoy hasta siete días naturales después, además de tareas pendientes o en curso y vencimientos pendientes anteriores. Las citas pasadas no generan avisos. La simulación se registra como máximo una vez por elemento y día al abrir el panel; no se envía ningún mensaje real ni se ejecuta en segundo plano. Los vencimientos deben introducirse y revisarse manualmente: la demo no calcula plazos procesales ni garantiza avisos oportunos.
+Los avisos personales incluyen desde hoy hasta siete días naturales después, además de tareas pendientes o en curso y vencimientos pendientes anteriores. Las citas pasadas no generan avisos. La simulación se registra como máximo una vez por elemento y día al abrir el panel; no se envía ningún mensaje real ni se ejecuta en segundo plano. La demo no garantiza avisos oportunos.
+
+### Plazos civiles orientativos
+
+Desde «Calcular plazo civil» en la agenda se puede crear un vencimiento asociado a un expediente y responsable. Introduce la **fecha efectiva** de notificación, la duración en días hábiles, la provincia y el municipio del órgano judicial tal como figura en la API de la Junta de Andalucía. El motor calcula desde el día siguiente y excluye fines de semana, festivos devueltos por la API, agosto y el período del 24 de diciembre al 6 de enero, ambos inclusive. Antes de guardar, muestra una vista previa con los días excluidos y solicita confirmación; si cambian los datos o el calendario, hay que revisar de nuevo el resultado. Solo admite **plazos civiles ordinarios de 1 a 60 días hábiles**, sin actuaciones urgentes, suspensiones ni habilitaciones especiales. Los vencimientos manuales siguen disponibles.
+
+El cálculo es **orientativo y solo para datos ficticios**. No determina cuándo surtió efecto una notificación, no identifica el plazo aplicable ni sus excepciones, y no calcula la eventual presentación posterior al vencimiento. No contempla otras jurisdicciones, plazos en meses, años u horas, ni cualquier circunstancia no expresamente incluida. El profesional debe revisar el resultado y la normativa; la demo no es apta para gestionar plazos reales.
+
+Se consultan los festivos laborales y locales de la [API de la Junta de Andalucía](https://www.juntadeandalucia.es/datosabiertos/portal/index.php/aplicaciones/buscador-apis/detalle/2422.html), enviando únicamente provincia, municipio y años, no datos del expediente. La API actualiza ambos calendarios en momentos distintos y no certifica que sus resultados estén completos ni que incluyan excepciones judiciales. Si el municipio no figura, falta alguno de los dos tipos de festivos para un año necesario o falla la API, no se presenta la fecha guardada como válida y el plazo se excluye temporalmente de la agenda y de los avisos; se muestra una advertencia con acceso al detalle. Estos controles no garantizan la integridad del calendario.
+
+Al consultar el resumen, agenda, expediente o detalle, se vuelven a consultar los datos y se recalcula el plazo. Si cambia el calendario importado, el resultado se actualiza y queda marcado para revisión hasta que el responsable confirme haberlo revisado. Si la API vuelve a fallar, no se puede confirmar la revisión. El asistente de IA no consulta ni modifica estos plazos calculados; deben gestionarse desde la agenda.
 
 Los presupuestos se numeran automáticamente y permiten hasta 50 conceptos. Cada importe de línea se redondea a céntimos antes de sumar; el IVA se calcula sobre el subtotal y se redondea igualmente a céntimos. El IVA inicial es del 21 % y puede modificarse. Los estados (borrador, enviado, aceptado y rechazado) se cambian manualmente y no impiden la edición ni envían nada. La vista de impresión utiliza el navegador; no se genera PDF en el servidor. Son presupuestos ficticios, no facturas ni garantía de cumplimiento fiscal. Para mantener la asociación, no se puede cambiar el cliente de un expediente con presupuestos vinculados.
 

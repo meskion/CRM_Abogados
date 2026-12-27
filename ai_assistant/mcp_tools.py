@@ -73,8 +73,8 @@ def related_data(user_id, matter_id):
             "starts_at": timezone.localtime(event.starts_at).isoformat(),
             "ends_at": timezone.localtime(event.ends_at).isoformat() if event.ends_at else None,
             "status": event.status,
-        } for event in Event.objects.filter(matter=matter, assignee=user)[:20]],
-        "limits": "Se muestran hasta 10 presupuestos con 20 líneas cada uno y 20 documentos, tareas y eventos. Los textos se limitan a 500 caracteres.",
+        } for event in Event.objects.filter(matter=matter, assignee=user, calculated_deadline__isnull=True)[:20]],
+        "limits": "Se muestran hasta 10 presupuestos con 20 líneas cada uno y 20 documentos, tareas y eventos. Los plazos calculados se consultan en la agenda, no en el asistente. Los textos se limitan a 500 caracteres.",
     }
     return limit_text(clean_value(data, matter))
 
@@ -134,6 +134,8 @@ def save_event(user_id, matter_id, request_id, event_id, changes):
         event = Event.objects.select_for_update().filter(pk=event_id, matter=matter, assignee=user).first() if event_id else None
         if event_id and event is None:
             return {"error": "Evento no encontrado o no asignado a tu usuario."}
+        if event and hasattr(event, "calculated_deadline"):
+            return {"error": "Los plazos calculados solo pueden modificarse desde la agenda."}
         data = {
             "title": event.title if event else "", "description": event.description if event else "",
             "matter": matter.pk, "assignee": user.pk, "kind": event.kind if event else "",

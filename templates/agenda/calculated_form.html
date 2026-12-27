@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}{% if is_edit %}Editar{% else %}Calcular{% endif %} plazo civil{% endblock %}
+{% block breadcrumb %}<a href="{% url 'agenda:calendar' %}">Agenda</a> <span>/</span> Plazo civil{% endblock %}
+{% block content %}
+<div class="back-link"><a href="{% url 'agenda:calendar' %}"><span class="material-symbols-outlined inline-icon" aria-hidden="true">arrow_back</span> Volver a la agenda</a></div>
+<div class="form-page-heading">
+  <span class="eyebrow">SOLO DATOS FICTICIOS</span>
+  <h1>{% if is_edit %}Editar{% else %}Calcular{% endif %} plazo civil</h1>
+  <p>Solo plazos civiles ordinarios de 1 a 60 días hábiles en Andalucía. No contempla excepciones, suspensiones ni habilitaciones. El resultado es orientativo y debe revisarse.</p>
+  <p>La API de la Junta facilita festivos laborales y locales, pero no garantiza por sí sola que recoja todos los supuestos judiciales aplicables.</p>
+</div>
+<form method="post" class="panel editor-form">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="form-alert" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="form-grid">
+    {% for field in form %}
+      <div class="field {% if field.name == 'description' or field.name == 'scope_confirmed' %}field-full{% endif %}{% if field.name == 'scope_confirmed' %} field-checkbox{% endif %}">
+        <label for="{{ field.id_for_label }}">{{ field.label|capfirst }}{% if field.field.required %}<span class="required-mark"> *</span>{% endif %}</label>
+        {{ field }}
+        {% if field.help_text %}<small class="field-help">{{ field.help_text }}</small>{% endif %}
+        {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+      </div>
+    {% endfor %}
+  </div>
+  {% if preview %}
+    <div class="upload-warning agenda-warning" role="status">
+      <span class="material-symbols-outlined inline-icon" aria-hidden="true">info</span>
+      <div>
+        <strong>Vencimiento orientativo: {{ preview.result|date:"d/m/Y" }}</strong>
+        <p>Revisa el resultado y los datos antes de guardar. La API se consultará de nuevo al confirmar.</p>
+        <details><summary>Días excluidos del cómputo ({{ preview.excluded|length }})</summary>
+          {% for item in preview.excluded %}<p>{{ item.date|date:"d/m/Y" }} · {{ item.reason }}</p>{% empty %}<p>No hay días excluidos.</p>{% endfor %}
+        </details>
+      </div>
+    </div>
+  {% endif %}
+  <div class="form-actions">
+    <a class="button button-text" href="{% url 'agenda:calendar' %}">Cancelar</a>
+    <button class="button button-secondary" type="submit">Calcular vista previa</button>
+    {% if preview %}<button class="button button-primary" type="submit" name="confirmation" value="{{ preview.token }}">Confirmar y guardar</button>{% endif %}
+  </div>
+</form>
+{% endblock %}

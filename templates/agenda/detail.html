@@ -26,7 +26,18 @@
       <div><dt>Tipo</dt><dd>{{ event.get_kind_display }}</dd></div>
       <div><dt>Expediente</dt><dd>{% if event.matter %}<a href="{% url 'matters:detail' event.matter.pk %}">{{ event.matter.reference }} · {{ event.matter.title }}</a>{% else %}Sin expediente{% endif %}</dd></div>
       <div><dt>Responsable</dt><dd>{{ event.assignee.get_full_name|default:event.assignee.username }}</dd></div>
-      <div><dt>Fecha y hora</dt><dd>{{ event.starts_at|date:"d/m/Y H:i" }}</dd></div>
+      {% if event.calculated_deadline %}
+        {% with deadline=event.calculated_deadline %}
+          <div><dt>Fecha efectiva de notificación</dt><dd>{{ deadline.notification_date|date:"d/m/Y" }}</dd></div>
+          <div><dt>Plazo</dt><dd>{{ deadline.working_days }} días hábiles · Civil ordinario</dd></div>
+          <div><dt>Órgano judicial</dt><dd>{{ deadline.municipality }} · {{ deadline.get_province_display }}</dd></div>
+          <div><dt>Vencimiento orientativo</dt><dd>{% if deadline.last_error %}No disponible. {{ deadline.last_error }}{% else %}{{ event.starts_at|date:"d/m/Y" }}{% endif %}</dd></div>
+          <div><dt>Última consulta correcta</dt><dd>{{ deadline.checked_at|date:"d/m/Y H:i" }}</dd></div>
+          {% if deadline.needs_review %}<div><dt>Revisión</dt><dd>El calendario ha cambiado. Revisa el resultado.</dd></div>{% endif %}
+        {% endwith %}
+      {% else %}
+        <div><dt>Fecha y hora</dt><dd>{{ event.starts_at|date:"d/m/Y H:i" }}</dd></div>
+      {% endif %}
       {% if event.ends_at %}<div><dt>Fin de la cita</dt><dd>{{ event.ends_at|date:"d/m/Y H:i" }}</dd></div>{% endif %}
       <div><dt>Estado</dt><dd>{{ event.get_status_display }}</dd></div>
       {% if event.kind == "appointment" %}<div><dt>Visible para el cliente</dt><dd>{{ event.visible_to_client|yesno:"Sí,No" }}</dd></div>{% endif %}
@@ -34,4 +45,10 @@
     {% endif %}
   </dl>
 </section>
+{% if event.calculated_deadline %}
+  <div class="upload-warning agenda-warning"><span class="material-symbols-outlined inline-icon" aria-hidden="true">info</span><p>Cálculo orientativo para datos ficticios. No contempla excepciones procesales, suspensiones ni habilitaciones, y debe revisarse. Fuente de festivos: Junta de Andalucía.</p></div>
+  {% if event.calculated_deadline.needs_review and not event.calculated_deadline.last_error %}
+    <form method="post" action="{% url 'agenda:calculated_review' event.pk %}">{% csrf_token %}<input type="hidden" name="fingerprint" value="{{ event.calculated_deadline.calendar_fingerprint }}"><button class="button button-secondary" type="submit">Marcar cambio como revisado</button></form>
+  {% endif %}
+{% endif %}
 {% endblock %}

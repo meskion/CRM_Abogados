@@ -10,7 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.translation import override
 
-from agenda.services import alerts_for_user
+from agenda.services import alerts_for_user, deadline_warnings
 from clients.models import Client
 from documents.models import Document
 from matters.models import Matter
@@ -48,6 +48,7 @@ def dashboard(request):
         "active_client_count": Client.objects.filter(status=Client.Status.ACTIVE).count(),
         "alert_tasks": alert_tasks,
         "alert_events": alert_events,
+        "deadline_warnings": deadline_warnings(request.user),
     }
     return render(request, "accounts/dashboard.html", context)
 
