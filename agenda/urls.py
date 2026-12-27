@@ -10,6 +10,7 @@ urlpatterns = [
     path("events/<int:pk>/", views.event_detail, name="event_detail"),
     path("events/<int:pk>/edit/", views.event_form, name="event_edit"),
     path("deadlines/new/", views.calculated_deadline_form, name="calculated_create"),
+    path("deadlines/municipalities/", views.deadline_municipalities, name="deadline_municipalities"),
     path("deadlines/<int:pk>/edit/", views.calculated_deadline_form, name="calculated_edit"),
     path("deadlines/<int:pk>/review/", views.acknowledge_deadline, name="calculated_review"),
     path("tasks/", views.task_list, name="tasks"),

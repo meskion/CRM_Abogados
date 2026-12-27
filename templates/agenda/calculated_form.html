@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}{% if is_edit %}Editar{% else %}Calcular{% endif %} plazo civil{% endblock %}
 {% block breadcrumb %}<a href="{% url 'agenda:calendar' %}">Agenda</a> <span>/</span> Plazo civil{% endblock %}
 {% block content %}
@@ -9,7 +10,7 @@
   <p>Solo plazos civiles ordinarios de 1 a 60 días hábiles en Andalucía. No contempla excepciones, suspensiones ni habilitaciones. El resultado es orientativo y debe revisarse.</p>
   <p>La API de la Junta facilita festivos laborales y locales, pero no garantiza por sí sola que recoja todos los supuestos judiciales aplicables.</p>
 </div>
-<form method="post" class="panel editor-form">
+<form method="post" class="panel editor-form" id="calculated-deadline-form" data-municipalities-url="{% url 'agenda:deadline_municipalities' %}">
   {% csrf_token %}
   {% if form.non_field_errors %}<div class="form-alert" role="alert">{{ form.non_field_errors }}</div>{% endif %}
   <div class="form-grid">
@@ -18,12 +19,17 @@
         <label for="{{ field.id_for_label }}">{{ field.label|capfirst }}{% if field.field.required %}<span class="required-mark"> *</span>{% endif %}</label>
         {{ field }}
         {% if field.help_text %}<small class="field-help">{{ field.help_text }}</small>{% endif %}
+        {% if field.name == 'municipality' %}
+          <small id="municipality-status" class="field-error" role="status">{{ form.municipality_error }}</small>
+          <button type="button" class="button button-secondary button-small" id="municipality-retry" hidden>Reintentar cargar municipios</button>
+          <noscript><button type="submit" class="button button-secondary button-small" name="load_municipalities" value="1" formnovalidate>Cargar municipios de la provincia</button></noscript>
+        {% endif %}
         {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
       </div>
     {% endfor %}
   </div>
   {% if preview %}
-    <div class="upload-warning agenda-warning" role="status">
+    <div class="upload-warning agenda-warning" role="status" data-deadline-preview>
       <span class="material-symbols-outlined inline-icon" aria-hidden="true">info</span>
       <div>
         <strong>Vencimiento orientativo: {{ preview.result|date:"d/m/Y" }}</strong>
@@ -37,7 +43,8 @@
   <div class="form-actions">
     <a class="button button-text" href="{% url 'agenda:calendar' %}">Cancelar</a>
     <button class="button button-secondary" type="submit">Calcular vista previa</button>
-    {% if preview %}<button class="button button-primary" type="submit" name="confirmation" value="{{ preview.token }}">Confirmar y guardar</button>{% endif %}
+    {% if preview %}<button class="button button-primary" type="submit" name="confirmation" value="{{ preview.token }}" data-preview-confirm>Confirmar y guardar</button>{% endif %}
   </div>
 </form>
 {% endblock %}
+{% block extra_scripts %}<script defer src="{% static 'js/deadline_municipalities.js' %}"></script>{% endblock %}

@@ -29,6 +29,8 @@ class DeadlineTests(TestCase):
 
     def api(self, path, parameters):
         if path == "get/search_municipality":
+            if parameters["province"] == "MÁLAGA":
+                return {"result": ["RONDA", "MÁLAGA", "RONDA ", ""]}
             return {"result": ["SEVILLA"]}
         year = int(parameters["year"])
         if year not in (2026, 2027):
@@ -78,8 +80,53 @@ class DeadlineTests(TestCase):
         with self.assertRaisesMessage(CalendarError, "Faltan festivos"):
             calculate_deadline(date(2027, 12, 23), 1, "SEVILLA", "SEVILLA", AndalusianCalendar())
         response = self.client.post(reverse("agenda:calculated_create"), {**self.payload(), "municipality": "NOEXISTE"})
-        self.assertContains(response, "El municipio no figura")
+        self.assertIn("municipality", response.context["form"].errors)
         self.assertFalse(Event.objects.exists())
+
+    @patch("agenda.deadlines.fetch_json")
+    def test_municipalities_endpoint_validates_province_and_surfaces_api_failure(self, fetch):
+        fetch.side_effect = self.api
+        url = reverse("agenda:deadline_municipalities")
+        response = self.client.get(url, {"province": "MÁLAGA"})
+        self.assertEqual(response.json(), {"municipalities": ["MÁLAGA", "RONDA"]})
+        self.assertEqual(self.client.get(url, {"province": "MADRID"}).status_code, 400)
+        fetch.side_effect = CalendarError("API no disponible")
+        response = self.client.get(url, {"province": "SEVILLA"})
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.json()["error"], "API no disponible")
+        response = self.client.post(reverse("agenda:calculated_create"), self.payload())
+        self.assertContains(response, "API no disponible")
+        self.assertFalse(Event.objects.exists())
+        self.client.logout()
+        self.assertEqual(self.client.get(url, {"province": "SEVILLA"}).status_code, 302)
+
+    @patch("agenda.deadlines.fetch_json")
+    def test_municipality_options_follow_province_without_javascript(self, fetch):
+        fetch.side_effect = self.api
+        url = reverse("agenda:calculated_create")
+        response = self.client.post(url, {
+            **self.payload(), "province": "MÁLAGA", "load_municipalities": "1",
+        })
+        self.assertFalse(response.context["form"].is_bound)
+        choices = dict(response.context["form"].fields["municipality"].choices)
+        self.assertIn("RONDA", choices)
+        self.assertNotIn("SEVILLA", choices)
+        self.assertContains(response, 'value="Plazo ficticio"')
+        self.assertFalse(Event.objects.exists())
+        response = self.client.post(url, {**self.payload(), "province": "MÁLAGA"})
+        self.assertIn("municipality", response.context["form"].errors)
+        self.assertFalse(Event.objects.exists())
+
+    @patch("agenda.deadlines.fetch_json")
+    def test_edit_and_preview_preserve_selected_municipality(self, fetch):
+        fetch.side_effect = self.api
+        url = reverse("agenda:calculated_create")
+        response = self.client.post(url, self.payload())
+        self.assertContains(response, 'value="SEVILLA" selected')
+        self.submit_preview(url, self.payload())
+        event = Event.objects.get()
+        response = self.client.get(reverse("agenda:calculated_edit", args=[event.pk]))
+        self.assertContains(response, 'value="SEVILLA" selected')
 
     @patch("agenda.deadlines.fetch_json")
     def test_api_rejects_malformed_or_other_municipality_holidays(self, fetch):

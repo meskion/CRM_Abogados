@@ -1613,6 +1613,12 @@ tbody tr:hover {
   font-size: 14px;
 }
 
+[data-deadline-preview][hidden],
+[data-preview-confirm][hidden],
+#municipality-retry[hidden] {
+  display: none;
+}
+
 .upload-warning p {
   margin: 1px 0 0;
   font-size: 9px;

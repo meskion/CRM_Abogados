@@ -1,10 +1,12 @@
 from django import forms
 from django.contrib.auth import get_user_model
+from django.core.validators import MaxLengthValidator
 
 from portal.models import PORTAL_GROUP
 
 from matters.models import Matter
 
+from .deadlines import AndalusianCalendar, CalendarError
 from .models import CalculatedDeadline, Event, Task
 
 
@@ -43,6 +45,11 @@ class EventForm(AssigneeFormMixin, forms.ModelForm):
             self.fields[field].input_formats = ["%Y-%m-%dT%H:%M"]
 
 
+class MunicipalityChoiceField(forms.ChoiceField):
+    def to_python(self, value):
+        return super().to_python(value).strip().upper()
+
+
 class CalculatedDeadlineForm(AssigneeFormMixin, forms.Form):
     title = forms.CharField(label="Título", max_length=180)
     matter = forms.ModelChoiceField(label="Expediente", queryset=Matter.objects.all())
@@ -57,9 +64,11 @@ class CalculatedDeadlineForm(AssigneeFormMixin, forms.Form):
         label="Provincia del órgano judicial",
         choices=[("", "Selecciona una provincia"), *CalculatedDeadline.Province.choices],
     )
-    municipality = forms.CharField(
-        label="Municipio del órgano judicial", max_length=120,
-        help_text="Usa el nombre del municipio tal como figura en la API de la Junta de Andalucía.",
+    municipality = MunicipalityChoiceField(
+        label="Municipio del órgano judicial",
+        choices=[("", "Selecciona primero una provincia")],
+        help_text="Municipios facilitados por la API de la Junta de Andalucía.",
+        validators=[MaxLengthValidator(120)],
     )
     status = forms.ChoiceField(label="Estado", choices=Event.Status.choices, initial=Event.Status.PENDING)
     description = forms.CharField(label="Descripción", required=False, widget=forms.Textarea(attrs={"rows": 4}))
@@ -68,5 +77,30 @@ class CalculatedDeadlineForm(AssigneeFormMixin, forms.Form):
         help_text="El cálculo es orientativo, solo para datos ficticios y no sustituye la revisión jurídica.",
     )
 
-    def clean_municipality(self):
-        return self.cleaned_data["municipality"].strip().upper()
+    def __init__(self, *args, calendar=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.is_bound:
+            municipality_key = self.add_prefix("municipality")
+            value = self.data.get(municipality_key)
+            if value is not None:
+                self.data = self.data.copy()
+                self.data[municipality_key] = value.strip().upper()
+        self.calendar = calendar or AndalusianCalendar()
+        self.municipality_error = ""
+        province = self.data.get(self.add_prefix("province")) if self.is_bound else self.initial.get("province")
+        if province in CalculatedDeadline.Province.values:
+            try:
+                municipalities = self.calendar.municipalities(province)
+            except CalendarError as exc:
+                self.municipality_error = str(exc)
+            else:
+                self.fields["municipality"].choices = [
+                    ("", "Selecciona un municipio"),
+                    *((name, name) for name in sorted(municipalities)),
+                ]
+
+    def clean(self):
+        cleaned_data = super().clean()
+        if self.municipality_error:
+            self.add_error(None, self.municipality_error)
+        return cleaned_data

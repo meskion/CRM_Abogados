@@ -49,7 +49,10 @@ class AndalusianCalendar:
         data = fetch_json("get/search_municipality", {"province": province})
         if not isinstance(data, dict) or not isinstance(data.get("result"), list):
             raise CalendarError("La API no ha devuelto una lista válida de municipios.")
-        self._municipalities[province] = {name.strip().upper() for name in data["result"] if isinstance(name, str)}
+        names = {name.strip().upper() for name in data["result"] if isinstance(name, str) and name.strip()}
+        if not names:
+            raise CalendarError("La API no ha devuelto municipios para esta provincia.")
+        self._municipalities[province] = names
         return self._municipalities[province]
 
     def holidays(self, province, municipality, year):

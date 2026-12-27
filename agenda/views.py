@@ -6,11 +6,11 @@ from django.contrib.auth.decorators import login_required
 from django.core import signing
 from django.db import transaction
 from django.db.models import Case, IntegerField, Q, Value, When
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 
 from .deadlines import AndalusianCalendar, CalendarError, calculate_deadline, deadline_datetime, refresh_deadlines
 from .forms import CalculatedDeadlineForm, EventForm, TaskForm
@@ -164,6 +164,19 @@ def event_form(request, pk=None):
 
 
 @login_required
+@require_GET
+def deadline_municipalities(request):
+    province = request.GET.get("province", "")
+    if province not in CalculatedDeadline.Province.values:
+        return JsonResponse({"error": "Selecciona una provincia válida."}, status=400)
+    try:
+        municipalities = AndalusianCalendar().municipalities(province)
+    except CalendarError as exc:
+        return JsonResponse({"error": str(exc)}, status=503)
+    return JsonResponse({"municipalities": sorted(municipalities)})
+
+
+@login_required
 def calculated_deadline_form(request, pk=None):
     event = get_object_or_404(Event.objects.select_related("calculated_deadline"), pk=pk, assignee=request.user) if pk else None
     if event and not hasattr(event, "calculated_deadline"):
@@ -179,14 +192,18 @@ def calculated_deadline_form(request, pk=None):
             "notification_date": deadline.notification_date, "working_days": deadline.working_days,
             "province": deadline.province, "municipality": deadline.municipality,
         })
-    form = CalculatedDeadlineForm(request.POST or None, initial=initial)
+    loading_municipalities = request.method == "POST" and "load_municipalities" in request.POST
+    if loading_municipalities:
+        initial.update(request.POST.dict())
+    calendar = AndalusianCalendar()
+    form = CalculatedDeadlineForm(None if loading_municipalities else request.POST or None, initial=initial, calendar=calendar)
     preview = None
-    if request.method == "POST" and form.is_valid():
+    if request.method == "POST" and not loading_municipalities and form.is_valid():
         data = form.cleaned_data
         try:
             result, fingerprint, excluded = calculate_deadline(
                 data["notification_date"], data["working_days"], data["province"], data["municipality"],
-                AndalusianCalendar(),
+                calendar,
             )
         except CalendarError as exc:
             form.add_error(None, str(exc))
