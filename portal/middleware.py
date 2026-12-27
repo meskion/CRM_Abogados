@@ -14,7 +14,7 @@ class PortalIsolationMiddleware:
     def process_view(self, request, view_func, view_args, view_kwargs):
         if request.user.is_authenticated and is_portal_user(request.user):
             match = request.resolver_match
-            if match.view_name not in {"portal:home", "portal:matter", "logout"}:
+            if match.view_name not in {"portal:home", "portal:matter", "portal:document_download", "portal:calendar", "logout"}:
                 if hasattr(request.user, "portal_account"):
                     return redirect("portal:home")
                 raise PermissionDenied

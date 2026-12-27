@@ -28,7 +28,8 @@
       <div class="workspace-label">{% if user.portal_account %}PORTAL DEL CLIENTE{% else %}DESPACHO{% endif %}</div>
       <nav class="main-nav" aria-label="Navegación principal">
         {% if user.portal_account %}
-        <a href="{% url 'portal:home' %}" class="active"><span class="material-symbols-outlined" aria-hidden="true">folder</span> Mis expedientes</a>
+        <a href="{% url 'portal:home' %}" class="{% if request.resolver_match.url_name == 'home' or request.resolver_match.url_name == 'matter' %}active{% endif %}"><span class="material-symbols-outlined" aria-hidden="true">folder</span> Mis expedientes</a>
+        <a href="{% url 'portal:calendar' %}" class="{% if request.resolver_match.url_name == 'calendar' %}active{% endif %}"><span class="material-symbols-outlined" aria-hidden="true">calendar_month</span> Mis citas</a>
         {% else %}
         <a href="{% url 'dashboard' %}" aria-label="Resumen" title="Resumen"
           class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">

@@ -13,7 +13,7 @@ from django.contrib.auth.views import PasswordResetConfirmView
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
-from django.http import Http404
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils.encoding import force_bytes
@@ -22,6 +22,9 @@ from django.views.decorators.http import require_POST
 
 from clients.models import Client
 from correspondence.services import MailError, send_message
+from agenda.models import Event
+from documents.file_access import open_document
+from documents.models import Document
 from matters.models import Matter
 
 from .models import PORTAL_GROUP, PortalAccount
@@ -73,7 +76,41 @@ def matter_detail(request, pk):
     matter = Matter.objects.filter(pk=pk, client=request.user.portal_account.client).first()
     if matter is None:
         return redirect("portal:home")
-    return render(request, "portal/matter.html", {"matter": matter})
+    documents = Document.objects.filter(
+        matter=matter, client=request.user.portal_account.client, visible_to_client=True,
+    )
+    return render(request, "portal/matter.html", {"matter": matter, "documents": documents})
+
+
+@login_required
+def document_download(request, pk):
+    if not hasattr(request.user, "portal_account"):
+        raise PermissionDenied
+    client = request.user.portal_account.client
+    document = get_object_or_404(
+        Document, pk=pk, client=client, matter__client=client, visible_to_client=True,
+    )
+    try:
+        source = open_document(document)
+    except FileNotFoundError:
+        messages.error(request, "El archivo ya no está disponible. Contacta con el despacho.")
+        return redirect("portal:matter", pk=document.matter_id)
+    except OSError as error:
+        raise Http404("No se pudo abrir el documento.") from error
+    response = FileResponse(source, as_attachment=True, filename=document.original_filename)
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
+@login_required
+def calendar(request):
+    if not hasattr(request.user, "portal_account"):
+        raise PermissionDenied
+    events = Event.objects.filter(
+        matter__client=request.user.portal_account.client,
+        kind=Event.Kind.APPOINTMENT, visible_to_client=True,
+    ).select_related("matter").order_by("starts_at", "pk")
+    return render(request, "portal/calendar.html", {"events": events})
 
 
 @login_required

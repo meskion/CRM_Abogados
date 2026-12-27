@@ -28,7 +28,7 @@ class TaskForm(AssigneeFormMixin, forms.ModelForm):
 class EventForm(AssigneeFormMixin, forms.ModelForm):
     class Meta:
         model = Event
-        fields = ["title", "kind", "matter", "assignee", "starts_at", "ends_at", "status", "description"]
+        fields = ["title", "kind", "matter", "assignee", "starts_at", "ends_at", "status", "description", "visible_to_client"]
         widgets = {
             "starts_at": forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"),
             "ends_at": forms.DateTimeInput(attrs={"type": "datetime-local"}, format="%Y-%m-%dT%H:%M"),

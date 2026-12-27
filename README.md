@@ -19,7 +19,7 @@ La aplicación permite:
 - Consultar los detalles de cada tarea o evento y acceder a su edición; los expedientes muestran los elementos vinculados asignados al usuario.
 - Ver avisos personales en el panel y registrar avisos externos simulados al entrar.
 - Crear y editar presupuestos ficticios compartidos, vinculados a un cliente y opcionalmente a un expediente, con conceptos, IVA y vista para imprimir.
-- Invitar a un cliente al portal, recuperar su acceso y consultar solo la referencia, el título y el estado de sus propios expedientes.
+- Invitar a un cliente al portal, recuperar su acceso y consultar sus expedientes, documentos compartidos y citas autorizadas.
 - Enviar correos de texto a destinatarios autorizados y consultar los recibidos, con asociación manual a clientes y expedientes y reenvío opcional.
 - Consultar expedientes ficticios y generar borradores con Gemini desde un chat flotante; gestionar presupuestos y preparar correos, tareas y eventos mediante herramientas MCP.
 
@@ -33,7 +33,9 @@ Los avisos personales incluyen desde hoy hasta siete días naturales después, a
 
 Los presupuestos se numeran automáticamente y permiten hasta 50 conceptos. Cada importe de línea se redondea a céntimos antes de sumar; el IVA se calcula sobre el subtotal y se redondea igualmente a céntimos. El IVA inicial es del 21 % y puede modificarse. Los estados (borrador, enviado, aceptado y rechazado) se cambian manualmente y no impiden la edición ni envían nada. La vista de impresión utiliza el navegador; no se genera PDF en el servidor. Son presupuestos ficticios, no facturas ni garantía de cumplimiento fiscal. Para mantener la asociación, no se puede cambiar el cliente de un expediente con presupuestos vinculados.
 
-El portal es una vista independiente: cada cuenta está vinculada a un cliente y no puede acceder a las pantallas internas ni a expedientes ajenos. No se muestran descripciones internas, documentos, presupuestos, tareas ni correos. Solo un administrador puede desactivar o reactivar el acceso; al desactivarlo se anulan la contraseña y los enlaces anteriores, y para entrar de nuevo hay que enviar otra invitación.
+El portal es una vista independiente: cada cuenta está vinculada a un cliente y no puede acceder a las pantallas internas ni a expedientes ajenos. Los documentos y citas existentes y nuevos son **privados por defecto**. El despacho puede compartir un documento vinculado a un expediente al subirlo o desde la lista de documentos, y retirar el acceso desde esa misma lista. En el portal solo se muestran y descargan documentos compartidos de expedientes del cliente; las notas internas del documento no se muestran. Las subidas continúan sujetas al almacenamiento efímero de Render.
+
+Al crear o editar una cita vinculada a un expediente, el responsable puede marcarla como visible para el cliente. La agenda del portal muestra las citas compartidas de todos sus expedientes, también las pasadas y canceladas, con título, expediente, fechas y estado, pero sin descripción interna. Los vencimientos, tareas, presupuestos, correos y descripciones internas de los expedientes no se muestran. El asistente no cambia la visibilidad al modificar una cita. Compartir o retirar el acceso no envía notificaciones. Solo un administrador puede desactivar o reactivar el acceso; al desactivarlo se anulan la contraseña y los enlaces anteriores, y para entrar de nuevo hay que enviar otra invitación.
 
 ## Tecnología y criterios de desarrollo
 

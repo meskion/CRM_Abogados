@@ -9,7 +9,7 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
-from django.test import TestCase, override_settings
+from django.test import Client as HttpClient, TestCase, override_settings
 from django.urls import reverse
 
 from documents.forms import DocumentForm
@@ -180,6 +180,42 @@ class CrmWorkflowTests(TestCase):
             response,
             f"/login/?next=/documents/{document.pk}/download/",
         )
+
+    def test_document_sharing_requires_expediente_and_can_be_revoked(self):
+        client = self.create_client()
+        matter = Matter.objects.create(reference="SHARE-1", title="Asunto", client=client,
+                                       created_by=self.user, updated_by=self.user)
+        upload = SimpleUploadedFile("prueba.txt", b"Documento ficticio", content_type="text/plain")
+        response = self.client.post(reverse("documents:upload"), {
+            "client": client.pk, "title": "Compartido", "file": upload, "visible_to_client": "on",
+        })
+        self.assertFormError(response.context["form"], "visible_to_client", "Selecciona un expediente para compartir el documento.")
+        self.assertFalse(Document.objects.exists())
+        response = self.client.post(reverse("documents:upload"), {
+            "client": client.pk, "matter": matter.pk, "title": "Compartido",
+            "file": SimpleUploadedFile("prueba.txt", b"Documento ficticio"), "visible_to_client": "on",
+        })
+        self.assertRedirects(response, reverse("documents:list"))
+        document = Document.objects.get()
+        self.assertTrue(document.visible_to_client)
+        url = reverse("documents:visibility", args=[document.pk])
+        self.assertEqual(self.client.get(url).status_code, 405)
+        csrf_client = HttpClient(enforce_csrf_checks=True)
+        csrf_client.force_login(self.user)
+        self.assertEqual(csrf_client.post(url, {"visible_to_client": "0"}).status_code, 403)
+        self.assertEqual(self.client.post(url, {"visible_to_client": "invalid"}).status_code, 404)
+        self.client.post(url, {"visible_to_client": "0"})
+        document.refresh_from_db()
+        self.assertFalse(document.visible_to_client)
+        self.client.post(url, {"visible_to_client": "1"})
+        document.refresh_from_db()
+        self.assertTrue(document.visible_to_client)
+        document.matter = None
+        document.visible_to_client = False
+        document.save(update_fields=["matter", "visible_to_client"])
+        self.client.post(url, {"visible_to_client": "1"})
+        document.refresh_from_db()
+        self.assertFalse(document.visible_to_client)
 
     def test_document_matter_choices_identify_their_client(self):
         client = self.create_client()

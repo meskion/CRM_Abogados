@@ -29,6 +29,7 @@
       <div><dt>Fecha y hora</dt><dd>{{ event.starts_at|date:"d/m/Y H:i" }}</dd></div>
       {% if event.ends_at %}<div><dt>Fin de la cita</dt><dd>{{ event.ends_at|date:"d/m/Y H:i" }}</dd></div>{% endif %}
       <div><dt>Estado</dt><dd>{{ event.get_status_display }}</dd></div>
+      {% if event.kind == "appointment" %}<div><dt>Visible para el cliente</dt><dd>{{ event.visible_to_client|yesno:"Sí,No" }}</dd></div>{% endif %}
       {% if event.description %}<div class="detail-notes"><dt>Descripción</dt><dd>{{ event.description|linebreaksbr }}</dd></div>{% endif %}
     {% endif %}
   </dl>

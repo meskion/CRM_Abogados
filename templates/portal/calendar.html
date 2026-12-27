@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Mis citas{% endblock %}
+{% block breadcrumb %}Portal <span>/</span> Mis citas{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">PORTAL DEL CLIENTE</span><h1>Mis citas</h1><p>Citas compartidas por el despacho, incluidas las anteriores y canceladas.</p></div></div>
+<div class="panel">
+  {% for event in events %}
+  <div class="compact-row">
+    <span class="material-symbols-outlined compact-symbol" aria-hidden="true">calendar_month</span>
+    <span class="compact-copy"><strong>{{ event.title }}</strong><small>{{ event.starts_at|date:"d/m/Y H:i" }}{% if event.ends_at %} – {{ event.ends_at|date:"d/m/Y H:i" }}{% endif %} · {{ event.get_status_display }}</small><small><a class="table-link" href="{% url 'portal:matter' event.matter.pk %}">{{ event.matter.reference }} · {{ event.matter.title }}</a></small></span>
+  </div>
+  {% empty %}<div class="empty-inline">No tienes citas compartidas.</div>{% endfor %}
+</div>
+{% endblock %}

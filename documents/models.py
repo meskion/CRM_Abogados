@@ -44,6 +44,10 @@ class Document(models.Model):
         ],
     )
     notes = models.CharField("notas", max_length=240, blank=True)
+    visible_to_client = models.BooleanField(
+        "visible para el cliente", default=False,
+        help_text="El cliente podrá descargar el archivo desde el portal. Requiere un expediente.",
+    )
     uploaded_at = models.DateTimeField("subido", auto_now_add=True)
     uploaded_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -65,6 +69,10 @@ class Document(models.Model):
             raise ValidationError(
                 {"matter": "El expediente seleccionado no pertenece al cliente indicado."}
             )
+        if self.visible_to_client and not self.matter_id:
+            from django.core.exceptions import ValidationError
+
+            raise ValidationError({"visible_to_client": "Selecciona un expediente para compartir el documento."})
 
     def __str__(self):
         return self.title

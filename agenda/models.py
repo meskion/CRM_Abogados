@@ -53,6 +53,10 @@ class Event(models.Model):
     starts_at = models.DateTimeField("fecha y hora")
     ends_at = models.DateTimeField("fin de la cita", null=True, blank=True)
     status = models.CharField("estado", max_length=12, choices=Status.choices, default=Status.PENDING)
+    visible_to_client = models.BooleanField(
+        "visible para el cliente", default=False,
+        help_text="Solo para citas con expediente. El cliente no verá la descripción interna.",
+    )
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="created_events")
     updated_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="updated_events")
     created_at = models.DateTimeField(auto_now_add=True)
@@ -67,6 +71,8 @@ class Event(models.Model):
             raise ValidationError({"matter": "Selecciona un expediente para el vencimiento."})
         if self.kind == self.Kind.DEADLINE and self.ends_at:
             raise ValidationError({"ends_at": "Un vencimiento no tiene fecha de fin."})
+        if self.visible_to_client and (self.kind != self.Kind.APPOINTMENT or not self.matter_id):
+            raise ValidationError({"visible_to_client": "Solo se pueden compartir citas vinculadas a un expediente."})
         if self.starts_at and self.ends_at and self.ends_at <= self.starts_at:
             raise ValidationError({"ends_at": "El fin debe ser posterior al inicio."})
 

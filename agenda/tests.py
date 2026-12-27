@@ -61,6 +61,30 @@ class AgendaTests(TestCase):
         self.assertEqual(task.status, Task.Status.COMPLETED)
         self.assertEqual(task.priority, Task.Priority.URGENT)
 
+    def test_share_appointment_requires_matter_and_only_applies_when_explicit(self):
+        data = {
+            "title": "Cita compartida", "kind": Event.Kind.APPOINTMENT, "matter": self.matter.pk,
+            "assignee": self.user.pk, "starts_at": "2027-01-15T10:30", "status": Event.Status.PENDING,
+            "description": "Información interna",
+        }
+        response = self.client.post(reverse("agenda:event_create"), data)
+        self.assertRedirects(response, reverse("agenda:calendar"))
+        event = Event.objects.get(title=data["title"])
+        self.assertFalse(event.visible_to_client)
+        response = self.client.post(reverse("agenda:event_edit", args=[event.pk]), {**data, "visible_to_client": "on"})
+        self.assertRedirects(response, reverse("agenda:calendar"))
+        event.refresh_from_db()
+        self.assertTrue(event.visible_to_client)
+        for invalid in ({**data, "matter": "", "visible_to_client": "on"},
+                        {**data, "kind": Event.Kind.DEADLINE, "visible_to_client": "on"}):
+            response = self.client.post(reverse("agenda:event_edit", args=[event.pk]), invalid)
+            self.assertFormError(response.context["form"], "visible_to_client", "Solo se pueden compartir citas vinculadas a un expediente.")
+        event.refresh_from_db()
+        self.assertTrue(event.visible_to_client)
+        self.client.post(reverse("agenda:event_edit", args=[event.pk]), data)
+        event.refresh_from_db()
+        self.assertFalse(event.visible_to_client)
+
     def test_assignees_exclude_portal_accounts_and_group_members(self):
         users = get_user_model()
         portal_user = users.objects.create_user(username="cliente")

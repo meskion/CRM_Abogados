@@ -11,9 +11,10 @@
   <div class="form-section-title"><span class="section-number">01</span><div><strong>Archivo y ubicación</strong><small>Solo se admiten archivos PDF, Word, TXT y EML de hasta 10 MB.</small></div></div>
   <div class="form-grid">
     {% for field in form %}
-      <div class="field {% if field.name == 'file' or field.name == 'notes' %}field-full{% endif %}">
+      <div class="field {% if field.name == 'file' or field.name == 'notes' or field.name == 'visible_to_client' %}field-full{% endif %}{% if field.name == 'visible_to_client' %} field-checkbox{% endif %}">
         <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span class="required-mark"> *</span>{% endif %}</label>
         {{ field }}
+        {% if field.help_text %}<small class="field-help">{{ field.help_text }}</small>{% endif %}
         {% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
       </div>
     {% endfor %}

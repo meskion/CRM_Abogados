@@ -140,6 +140,7 @@ def save_event(user_id, matter_id, request_id, event_id, changes):
             "starts_at": timezone.localtime(event.starts_at).strftime("%Y-%m-%dT%H:%M") if event else "",
             "ends_at": timezone.localtime(event.ends_at).strftime("%Y-%m-%dT%H:%M") if event and event.ends_at else "",
             "status": event.status if event else Event.Status.PENDING,
+            "visible_to_client": event.visible_to_client if event else False,
         }
         data.update({key: value for key, value in changes.items() if value is not None})
         form = EventForm(data, instance=event)

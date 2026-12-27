@@ -5,4 +5,10 @@
 <div class="back-link"><a href="{% url 'portal:home' %}"><span class="material-symbols-outlined inline-icon" aria-hidden="true">arrow_back</span> Volver a mis expedientes</a></div>
 <div class="page-heading"><div><span class="eyebrow">EXPEDIENTE {{ matter.reference }}</span><h1>{{ matter.title }}</h1></div></div>
 <div class="panel detail-card"><dl class="detail-list"><div><dt>Referencia</dt><dd>{{ matter.reference }}</dd></div><div><dt>Estado</dt><dd>{{ matter.get_status_display }}</dd></div></dl></div>
+<div class="section-heading section-heading-spaced"><div><span class="eyebrow">ARCHIVO</span><h2>Documentos compartidos</h2></div></div>
+<div class="panel">
+  {% for document in documents %}
+  <a class="compact-row" href="{% url 'portal:document_download' document.pk %}"><span class="material-symbols-outlined compact-symbol" aria-hidden="true">description</span><span class="compact-copy"><strong>{{ document.title }}</strong><small>{{ document.original_filename }}</small></span><span class="material-symbols-outlined row-arrow inline-icon" aria-hidden="true">download</span></a>
+  {% empty %}<div class="empty-inline">El despacho aún no ha compartido documentos en este expediente.</div>{% endfor %}
+</div>
 {% endblock %}

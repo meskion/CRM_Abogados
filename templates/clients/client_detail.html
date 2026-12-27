@@ -54,7 +54,7 @@
 </div>
 <div class="section-heading section-heading-spaced"><div><span class="eyebrow">PORTAL DEL CLIENTE</span><h2>Acceso de demostración</h2></div></div>
 <div class="panel detail-card">
-  <p>El cliente podrá consultar únicamente la referencia, el título y el estado de sus expedientes. No verá documentos ni notas internas.</p>
+  <p>El cliente podrá consultar sus expedientes y los documentos y citas que el despacho comparta expresamente. No verá notas internas.</p>
   {% if client.portal_account %}<p>Cuenta: {{ client.portal_account.email }}{% if not client.portal_account.user.is_active %} · Desactivada{% elif client.portal_account.user.has_usable_password %} · Activada{% else %} · Pendiente de activación{% endif %}</p>{% endif %}
   <form method="post" action="{% url 'portal:invite' client.pk %}">{% csrf_token %}<button class="button button-secondary" type="submit">Enviar invitación al correo del cliente</button></form>
   {% if user.is_staff and client.portal_account %}

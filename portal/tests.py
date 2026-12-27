@@ -1,12 +1,19 @@
 import re
+import tempfile
+from datetime import datetime
+from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import urlsplit
+from zoneinfo import ZoneInfo
 
 from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client as HttpClient, TestCase, override_settings
 from django.urls import reverse
 
+from agenda.models import Event
 from clients.models import Client
+from documents.models import Document
 from matters.models import Matter
 
 from .models import PortalAccount
@@ -48,6 +55,74 @@ class PortalTests(TestCase):
         self.assertRedirects(response, reverse("clients:detail", args=[self.client_record.pk]))
         body = mocked_send.call_args.args[0]["text"]
         return urlsplit(re.search(r"https?://\S+", body).group()).path
+
+    def portal_visitor(self):
+        user = get_user_model().objects.create_user(username="portal-test", password="test-password")
+        PortalAccount.objects.create(user=user, client=self.client_record, email="portal@example.test")
+        visitor = HttpClient()
+        visitor.force_login(user)
+        return visitor
+
+    def test_portal_shares_only_selected_documents_of_own_matter_and_revocation_is_immediate(self):
+        with tempfile.TemporaryDirectory() as directory, override_settings(MEDIA_ROOT=Path(directory)):
+            def document(title, client, matter, visible):
+                return Document.objects.create(
+                    title=title, client=client, matter=matter, visible_to_client=visible,
+                    original_filename="ejemplo.txt", file=SimpleUploadedFile("ejemplo.txt", b"texto ficticio"),
+                    notes="Nota interna documental", uploaded_by=self.staff,
+                )
+
+            visible = document("Documento compartido", self.client_record, self.matter, True)
+            private = document("Documento privado", self.client_record, self.matter, False)
+            foreign = document("Documento ajeno", self.other_client, self.other_matter, True)
+            unattached = document("Sin expediente", self.client_record, None, True)
+            mismatch = document("Asociación incorrecta", self.client_record, self.other_matter, True)
+            visitor = self.portal_visitor()
+            page = visitor.get(reverse("portal:matter", args=[self.matter.pk]))
+            self.assertContains(page, visible.title)
+            for record in (private, foreign, unattached, mismatch):
+                self.assertNotContains(page, record.title)
+                self.assertEqual(visitor.get(reverse("portal:document_download", args=[record.pk])).status_code, 404)
+            self.assertNotContains(page, "Nota interna documental")
+            response = visitor.get(reverse("portal:document_download", args=[visible.pk]))
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(b"".join(response.streaming_content), b"texto ficticio")
+            response.close()
+            visible.visible_to_client = False
+            visible.save(update_fields=["visible_to_client"])
+            self.assertEqual(visitor.get(reverse("portal:document_download", args=[visible.pk])).status_code, 404)
+            self.assertNotContains(visitor.get(reverse("portal:matter", args=[self.matter.pk])), visible.title)
+            self.assertRedirects(visitor.get(reverse("documents:download", args=[visible.pk])), reverse("portal:home"))
+            self.assertRedirects(visitor.post(reverse("documents:visibility", args=[private.pk]), {"visible_to_client": "1"}), reverse("portal:home"))
+            private.refresh_from_db()
+            self.assertFalse(private.visible_to_client)
+            self.assertEqual(self.client.get(reverse("portal:document_download", args=[visible.pk])).status_code, 403)
+
+    def test_calendar_only_displays_shared_appointments_of_customer_without_internal_descriptions(self):
+        def appointment(title, matter, visible, kind=Event.Kind.APPOINTMENT, status=Event.Status.PENDING):
+            return Event.objects.create(
+                title=title, matter=matter, visible_to_client=visible, kind=kind, status=status,
+                starts_at=datetime(2027, 1, 15, 10, 30, tzinfo=ZoneInfo("Europe/Madrid")),
+                description="Descripción interna secreta", assignee=self.staff,
+                created_by=self.staff, updated_by=self.staff,
+            )
+
+        shared = appointment("Cita compartida", self.matter, True)
+        cancelled = appointment("Cita cancelada", self.matter, True, status=Event.Status.CANCELLED)
+        appointment("Cita privada", self.matter, False)
+        appointment("Cita ajena", self.other_matter, True)
+        appointment("Vencimiento interno", self.matter, True, kind=Event.Kind.DEADLINE)
+        appointment("Cita sin expediente", None, True)
+        visitor = self.portal_visitor()
+        response = visitor.get(reverse("portal:calendar"))
+        for value in (shared.title, cancelled.title, "Cancelado", "15/01/2027", self.matter.reference):
+            self.assertContains(response, value)
+        for value in ("Cita privada", "Cita ajena", "Vencimiento interno", "Cita sin expediente", "Descripción interna secreta"):
+            self.assertNotContains(response, value)
+        shared.visible_to_client = False
+        shared.save(update_fields=["visible_to_client"])
+        self.assertNotContains(visitor.get(reverse("portal:calendar")), shared.title)
+        self.assertEqual(self.client.get(reverse("portal:calendar")).status_code, 403)
 
     @patch("correspondence.services.resend.Emails.send", return_value={"id": "test-invitation"})
     def test_invitation_activation_and_strict_client_isolation(self, mocked_send):

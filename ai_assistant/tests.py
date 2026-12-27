@@ -114,6 +114,11 @@ class AssistantTests(TestCase):
         event = Event.objects.get(pk=result["id"])
         self.assertEqual(event.assignee, self.user)
         self.assertIn("error", self.call_tool("update_event", {"event_id": event.pk, "ends_at": "2027-01-04T09:00"}))
+        event.visible_to_client = True
+        event.save(update_fields=["visible_to_client"])
+        self.assertEqual(self.call_tool("update_event", {"event_id": event.pk, "title": "Cita actualizada"})["id"], event.pk)
+        event.refresh_from_db()
+        self.assertTrue(event.visible_to_client)
 
     def test_documents_only_from_selected_matter_and_missing_file(self):
         document = Document.objects.create(

@@ -3,6 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
 from .forms import DocumentForm
 from .file_access import open_document
@@ -67,3 +68,19 @@ def document_download(request, pk):
     )
     response["X-Content-Type-Options"] = "nosniff"
     return response
+
+
+@login_required
+@require_POST
+def document_visibility(request, pk):
+    document = get_object_or_404(Document, pk=pk)
+    visibility = request.POST.get("visible_to_client")
+    if visibility not in {"0", "1"}:
+        raise Http404("Opción de visibilidad no válida.")
+    if visibility == "1" and (not document.matter_id or document.matter.client_id != document.client_id):
+        messages.error(request, "El documento debe estar vinculado a un expediente de su cliente.")
+    else:
+        document.visible_to_client = visibility == "1"
+        document.save(update_fields=["visible_to_client"])
+        messages.success(request, "Se ha actualizado la visibilidad del documento.")
+    return redirect("documents:list")

@@ -10,7 +10,7 @@ from .models import Document
 class DocumentForm(ClientMatterFormMixin, forms.ModelForm):
     class Meta:
         model = Document
-        fields = ["client", "matter", "title", "file", "notes"]
+        fields = ["client", "matter", "title", "file", "notes", "visible_to_client"]
         widgets = {
             "notes": forms.TextInput(attrs={"placeholder": "Opcional"}),
         }
