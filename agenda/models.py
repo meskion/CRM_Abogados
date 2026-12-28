@@ -3,8 +3,11 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Q
 
+from accounts.soft_delete import SoftDeleteModel
 
-class Task(models.Model):
+
+class Task(SoftDeleteModel):
+    deleted_parents = ("matter", "matter__client")
     class Status(models.TextChoices):
         PENDING = "pending", "Pendiente"
         IN_PROGRESS = "in_progress", "En curso"
@@ -35,7 +38,8 @@ class Task(models.Model):
         return self.title
 
 
-class Event(models.Model):
+class Event(SoftDeleteModel):
+    deleted_parents = ("matter", "matter__client")
     class Kind(models.TextChoices):
         APPOINTMENT = "appointment", "Cita"
         DEADLINE = "deadline", "Vencimiento"

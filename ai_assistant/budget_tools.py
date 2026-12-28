@@ -31,7 +31,7 @@ def save_budget(user_id, matter_id, request_id, budget_id, changes):
             return {"action": receipt.action, "id": receipt.object_id}
 
         if budget_id is not None:
-            budget = Budget.objects.select_for_update().filter(pk=budget_id, matter=matter).first()
+            budget = Budget.objects.select_for_update(of=("self",)).filter(pk=budget_id, matter=matter).first()
             if budget is None:
                 return {"error": "Presupuesto no encontrado en el expediente seleccionado."}
         else:

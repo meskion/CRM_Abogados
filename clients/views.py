@@ -15,7 +15,7 @@ from .models import Client
 @login_required
 def client_list(request):
     query = request.GET.get("q", "").strip()
-    clients = Client.objects.annotate(matter_count=Count("matters"))
+    clients = Client.objects.annotate(matter_count=Count("matters", filter=Q(matters__deleted_at__isnull=True)))
     if query:
         clients = clients.filter(
             Q(full_name__icontains=query)

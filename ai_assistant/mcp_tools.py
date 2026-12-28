@@ -131,7 +131,7 @@ def save_event(user_id, matter_id, request_id, event_id, changes):
         receipt = ToolAction.objects.filter(user=user, request_id=request_id, fingerprint=fingerprint).first()
         if receipt:
             return {"action": receipt.action, "id": receipt.object_id}
-        event = Event.objects.select_for_update().filter(pk=event_id, matter=matter, assignee=user).first() if event_id else None
+        event = Event.objects.select_for_update(of=("self",)).filter(pk=event_id, matter=matter, assignee=user).first() if event_id else None
         if event_id and event is None:
             return {"error": "Evento no encontrado o no asignado a tu usuario."}
         if event and hasattr(event, "calculated_deadline"):

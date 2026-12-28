@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Eventos del despacho{% endblock %}
+{% block breadcrumb %}Administración <span>/</span> Eventos{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">ADMINISTRACIÓN</span><h1>Eventos del despacho</h1><p>Consulta los eventos de todos los responsables para eliminarlos.</p></div></div>
+<div class="panel"><div class="table-wrap"><table>
+  <thead><tr><th>EVENTO</th><th>RESPONSABLE</th><th>FECHA</th><th></th></tr></thead>
+  <tbody>{% for event in events %}<tr>
+    <td>{{ event.title }}</td><td>{{ event.assignee }}</td><td>{{ event.starts_at|date:"d/m/Y H:i" }}</td>
+    <td><a class="button button-text button-small" href="{% url 'delete_preview' 'event' event.pk %}">Eliminar</a></td>
+  </tr>{% empty %}<tr><td colspan="4">No hay eventos.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

@@ -5,7 +5,7 @@
 <div class="back-link"><a href="{% url 'clients:list' %}"><span class="material-symbols-outlined inline-icon" aria-hidden="true">arrow_back</span> Volver a clientes</a></div>
 <div class="page-heading detail-heading">
   <div class="identity-heading"><span class="avatar avatar-large">{{ client.full_name|first|upper }}</span><div><span class="eyebrow">FICHA DE CLIENTE</span><h1>{{ client.full_name }}</h1><span class="status status-{{ client.status }}">{{ client.get_status_display }}</span></div></div>
-  <div class="button-row"><a class="button button-secondary" href="{% url 'correspondence:compose' %}?client={{ client.pk }}">Escribir correo</a><a class="button button-secondary" href="{% url 'matters:create' %}?client={{ client.pk }}"><span class="material-symbols-outlined inline-icon" aria-hidden="true">add</span> Nuevo expediente</a><a class="button button-primary" href="{% url 'clients:edit' client.pk %}">Editar ficha</a></div>
+  <div class="button-row">{% if user.is_staff %}<a class="button button-secondary" href="{% url 'delete_preview' 'client' client.pk %}">Eliminar</a>{% endif %}<a class="button button-secondary" href="{% url 'correspondence:compose' %}?client={{ client.pk }}">Escribir correo</a><a class="button button-secondary" href="{% url 'matters:create' %}?client={{ client.pk }}"><span class="material-symbols-outlined inline-icon" aria-hidden="true">add</span> Nuevo expediente</a><a class="button button-primary" href="{% url 'clients:edit' client.pk %}">Editar ficha</a></div>
 </div>
 
 <div class="detail-grid">

@@ -1,8 +1,10 @@
 from django.conf import settings
 from django.db import models
 
+from accounts.soft_delete import SoftDeleteModel
 
-class Client(models.Model):
+
+class Client(SoftDeleteModel):
     class Status(models.TextChoices):
         ACTIVE = "active", "Activo"
         PROSPECT = "prospect", "Potencial"

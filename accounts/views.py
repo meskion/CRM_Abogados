@@ -56,7 +56,7 @@ def dashboard(request):
 @admin_required
 @override("es")
 def user_list(request):
-    users = get_user_model().objects.filter(portal_account__isnull=True).exclude(groups__name=PORTAL_GROUP).order_by("username")
+    users = get_user_model().objects.filter(portal_account__isnull=True, deletion__isnull=True).exclude(groups__name=PORTAL_GROUP).order_by("username")
     return render(request, "accounts/user_list.html", {"managed_users": users})
 
 
@@ -73,7 +73,7 @@ def user_form(request, pk=None):
             )
             if not any(admin.pk == request.user.pk for admin in active_admins):
                 raise PermissionDenied
-            managed_user = get_object_or_404(user_model.objects.select_for_update(), pk=pk) if pk else None
+            managed_user = get_object_or_404(user_model.objects.select_for_update(of=("self",)), pk=pk, deletion__isnull=True) if pk else None
             if managed_user and is_portal_user(managed_user):
                 raise Http404
             if managed_user and managed_user.is_superuser:
@@ -93,7 +93,7 @@ def user_form(request, pk=None):
                         return redirect("dashboard")
                     return redirect("accounts:user_list")
     else:
-        managed_user = get_object_or_404(user_model.objects.filter(portal_account__isnull=True).exclude(groups__name=PORTAL_GROUP), pk=pk) if pk else None
+        managed_user = get_object_or_404(user_model.objects.filter(portal_account__isnull=True, deletion__isnull=True).exclude(groups__name=PORTAL_GROUP), pk=pk) if pk else None
         if managed_user and managed_user.is_superuser:
             raise PermissionDenied
         form = UserManagementForm(instance=managed_user)

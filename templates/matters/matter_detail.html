@@ -5,7 +5,7 @@
 <div class="back-link"><a href="{% url 'matters:list' %}"><span class="material-symbols-outlined inline-icon" aria-hidden="true">arrow_back</span> Volver a expedientes</a></div>
 <div class="page-heading detail-heading">
   <div><span class="eyebrow">EXPEDIENTE {{ matter.reference }}</span><h1>{{ matter.title }}</h1><a class="client-context" href="{% url 'clients:detail' matter.client.pk %}"><span class="avatar avatar-mini">{{ matter.client.full_name|first|upper }}</span>{{ matter.client.full_name }} <span><span class="material-symbols-outlined inline-icon" aria-hidden="true">open_in_new</span></span></a></div>
-  <div class="button-row"><a class="button button-secondary" href="{% url 'documents:upload' %}?client={{ matter.client.pk }}&matter={{ matter.pk }}"><span class="material-symbols-outlined inline-icon" aria-hidden="true">add</span> Subir documento</a><a class="button button-primary" href="{% url 'matters:edit' matter.pk %}">Editar expediente</a></div>
+  <div class="button-row">{% if user.is_staff %}<a class="button button-secondary" href="{% url 'delete_preview' 'matter' matter.pk %}">Eliminar</a>{% endif %}<a class="button button-secondary" href="{% url 'documents:upload' %}?client={{ matter.client.pk }}&matter={{ matter.pk }}"><span class="material-symbols-outlined inline-icon" aria-hidden="true">add</span> Subir documento</a><a class="button button-primary" href="{% url 'matters:edit' matter.pk %}">Editar expediente</a></div>
 </div>
 <div class="detail-grid">
   <section class="panel detail-card">

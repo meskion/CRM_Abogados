@@ -6,10 +6,10 @@
 <div class="page-heading detail-heading">
   {% if task %}
     <div><span class="eyebrow">TAREA</span><h1>{{ task.title }}</h1></div>
-    {% if task.assignee_id == user.pk %}<a class="button button-primary" href="{% url 'agenda:task_edit' task.pk %}">Editar tarea</a>{% endif %}
+    <div class="button-row">{% if user.is_staff %}<a class="button button-secondary" href="{% url 'delete_preview' 'task' task.pk %}">Eliminar</a>{% endif %}{% if task.assignee_id == user.pk %}<a class="button button-primary" href="{% url 'agenda:task_edit' task.pk %}">Editar tarea</a>{% endif %}</div>
   {% else %}
     <div><span class="eyebrow">{{ event.get_kind_display|upper }}</span><h1>{{ event.title }}</h1></div>
-    <a class="button button-primary" href="{% url 'agenda:event_edit' event.pk %}">Editar evento</a>
+    <div class="button-row">{% if user.is_staff %}<a class="button button-secondary" href="{% url 'delete_preview' 'event' event.pk %}">Eliminar</a>{% endif %}<a class="button button-primary" href="{% url 'agenda:event_edit' event.pk %}">Editar evento</a></div>
   {% endif %}
 </div>
 <section class="panel detail-card">

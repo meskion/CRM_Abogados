@@ -259,7 +259,11 @@ def calculated_deadline_form(request, pk=None):
 @login_required
 @require_POST
 def acknowledge_deadline(request, pk):
-    deadline = get_object_or_404(CalculatedDeadline.objects.select_related("event"), event_id=pk, event__assignee=request.user)
+    deadline = get_object_or_404(
+        CalculatedDeadline.objects.select_related("event"), event_id=pk, event__assignee=request.user,
+        event__deleted_at__isnull=True, event__matter__deleted_at__isnull=True,
+        event__matter__client__deleted_at__isnull=True,
+    )
     refresh_deadlines(request.user, deadline.event.matter)
     with transaction.atomic():
         deadline = get_object_or_404(

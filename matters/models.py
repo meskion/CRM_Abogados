@@ -1,10 +1,12 @@
 from django.conf import settings
 from django.db import models
 
+from accounts.soft_delete import SoftDeleteModel
 from clients.models import Client
 
 
-class Matter(models.Model):
+class Matter(SoftDeleteModel):
+    deleted_parents = ("client",)
     class Status(models.TextChoices):
         OPEN = "open", "Abierto"
         IN_PROGRESS = "in_progress", "En curso"

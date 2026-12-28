@@ -164,6 +164,7 @@ def toggle_access(request, client_id):
     if not request.user.is_staff:
         raise PermissionDenied
     with transaction.atomic():
+        get_object_or_404(Client.objects.select_for_update(), pk=client_id)
         account = get_object_or_404(
             PortalAccount.objects.select_for_update().select_related("user"), client_id=client_id
         )
@@ -190,7 +191,8 @@ def password_reset(request):
     form = ResetRequestForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         account = PortalAccount.objects.select_related("user").filter(
-            email=form.cleaned_data["email"].casefold(), user__is_active=True
+            email=form.cleaned_data["email"].casefold(), user__is_active=True,
+            client__deleted_at__isnull=True,
         ).first()
         if account:
             try:

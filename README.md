@@ -10,6 +10,7 @@ La aplicación permite:
 
 - Acceder con usuario y contraseña.
 - Administrar usuarios, roles y contraseñas desde una vista accesible solo a administradores; las cuentas pueden desactivarse sin borrar sus registros.
+- Los administradores pueden eliminar lógicamente clientes, expedientes, documentos, tareas, eventos, presupuestos, correos y empleados tras revisar la lista de elementos afectados. No pueden eliminar administradores.
 - Crear, editar y buscar fichas de clientes.
 - Crear, editar y buscar expedientes vinculados a un cliente.
 - Subir y buscar documentos asociados a un cliente y, opcionalmente, a un expediente.
@@ -100,9 +101,11 @@ Estas cuentas están destinadas exclusivamente a probar la aplicación con datos
 
 Al desactivar una cuenta se conservan sus tareas y eventos personales, pero no se pueden consultar ni reasignar desde otra cuenta; será necesario reactivarla para acceder a ellos.
 
+El borrado es lógico: los registros, su autoría y los archivos se conservan en el almacenamiento, pero dejan de estar disponibles en la aplicación. Al borrar un cliente también se ocultan sus expedientes, documentos, tareas, eventos, presupuestos y correos asociados, y se desactiva su cuenta del portal. Al borrar un expediente se ocultan sus datos vinculados. Para eliminar un empleado con tareas o eventos activos hay que reasignarlos a otro usuario activo del despacho; los datos que haya creado o modificado conservan su autoría. Las cuentas eliminadas no pueden iniciar sesión ni reactivarse desde la aplicación. Las referencias únicas y los nombres de usuario eliminados siguen reservados. No existe una interfaz de restauración ni una eliminación física o política de conservación; el borrado lógico no es un mecanismo de supresión definitiva de datos.
+
 `seed_demo` carga los datos ficticios desde [`demo.json`](accounts/management/data/demo.json): 20 clientes, cada uno con un expediente, un presupuesto y un documento Word ficticio, y 10 tareas para cada empleado. Los documentos de ejemplo se incluyen en el repositorio y se leen desde el código desplegado, sin depender del almacenamiento temporal de archivos subidos. Son públicos y no tienen valor jurídico. Si se modifican los datos de un expediente, el contenido fijo del documento no cambia automáticamente. Los vencimientos y las fechas de los presupuestos se calculan respecto al día de su creación; no cambian en las ejecuciones posteriores.
 
-El comando configura la contraseña inicial mediante `DEMO_PASSWORD` y `DEMO_USERNAME` permite elegir el nombre inicial de `demo`, que no puede coincidir con ninguna de las otras cuentas de demostración. Las variables se aplican al crear las cuentas, pero no modifican las existentes. Al volver a ejecutar el comando se conservan los cambios en los registros de demostración, incluso si se han renombrado. Si se elimina uno, el comando lo vuelve a crear; los registros de ejemplo anteriores a esta versión se reutilizan cuando se identifican por su nombre o referencia originales. Los datos y teléfonos son inventados y los correos utilizan dominios reservados para pruebas.
+El comando configura la contraseña inicial mediante `DEMO_PASSWORD` y `DEMO_USERNAME` permite elegir el nombre inicial de `demo`, que no puede coincidir con ninguna de las otras cuentas de demostración. Las variables se aplican al crear las cuentas, pero no modifican las existentes. Al volver a ejecutar el comando se conservan los cambios en los registros de demostración, incluso si se han renombrado. Si se elimina físicamente uno, el comando lo vuelve a crear; si se elimina lógicamente, se conserva oculto. Los registros de ejemplo anteriores a esta versión se reutilizan cuando se identifican por su nombre o referencia originales. Los datos y teléfonos son inventados y los correos utilizan dominios reservados para pruebas.
 
 ## Correo y portal de cliente
 

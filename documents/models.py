@@ -5,6 +5,7 @@ from django.conf import settings
 from django.core.validators import FileExtensionValidator
 from django.db import models
 
+from accounts.soft_delete import SoftDeleteModel
 from clients.models import Client
 from matters.models import Matter
 
@@ -16,7 +17,8 @@ def document_upload_path(instance, filename):
     return f"documents/{uuid.uuid4().hex}{extension}"
 
 
-class Document(models.Model):
+class Document(SoftDeleteModel):
+    deleted_parents = ("client", "matter", "matter__client")
     client = models.ForeignKey(
         Client,
         verbose_name="cliente",

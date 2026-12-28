@@ -1,8 +1,11 @@
 from django.conf import settings
 from django.db import models
 
+from accounts.soft_delete import SoftDeleteModel
 
-class EmailRecord(models.Model):
+
+class EmailRecord(SoftDeleteModel):
+    deleted_parents = ("client", "matter", "matter__client")
     class Direction(models.TextChoices):
         INBOUND = "inbound", "Recibido"
         OUTBOUND = "outbound", "Enviado"

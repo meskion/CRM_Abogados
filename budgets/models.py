@@ -6,6 +6,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 
+from accounts.soft_delete import SoftDeleteModel
 
 CENT = Decimal("0.01")
 
@@ -14,7 +15,8 @@ def round_money(value):
     return value.quantize(CENT, rounding=ROUND_HALF_UP)
 
 
-class Budget(models.Model):
+class Budget(SoftDeleteModel):
+    deleted_parents = ("client", "matter", "matter__client")
     class Status(models.TextChoices):
         DRAFT = "draft", "Borrador"
         SENT = "sent", "Enviado"

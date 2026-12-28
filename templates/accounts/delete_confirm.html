@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Confirmar borrado{% endblock %}
+{% block breadcrumb %}Confirmar borrado{% endblock %}
+{% block content %}
+<div class="page-heading"><div><span class="eyebrow">ADMINISTRACIÓN</span><h1>Eliminar {{ label }}</h1></div></div>
+<section class="panel detail-card">
+  <p>Se ocultarán los siguientes elementos. Los datos y archivos se conservan para auditoría; esta operación no se puede deshacer desde la aplicación.</p>
+  {% if stale %}<p class="form-alert">Los elementos han cambiado o la confirmación ha caducado. Revisa la lista actual antes de confirmar.</p>{% endif %}
+  <ul>{% for item in rows %}<li>{{ item.label|capfirst }}: {{ item.name }}</li>{% endfor %}</ul>
+  {% if assignments %}
+    <p>Se conservarán y reasignarán las siguientes tareas y eventos:</p>
+    <ul>{% for item in assignments %}<li>{{ item }}</li>{% endfor %}</ul>
+  {% endif %}
+  <form method="post" class="form-stack">
+    {% csrf_token %}
+    <input type="hidden" name="confirmation" value="{{ confirmation }}">
+    {% include "_form_fields.html" %}
+    <div class="button-row"><button class="button button-primary" type="submit">Confirmar borrado</button><a class="button button-secondary" href="{% url destination %}">Cancelar</a></div>
+  </form>
+</section>
+{% endblock %}

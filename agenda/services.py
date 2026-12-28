@@ -11,7 +11,10 @@ ALERT_DAYS = 7
 
 
 def deadline_warnings(user, matter=None):
-    warnings = CalculatedDeadline.objects.filter(event__assignee=user).filter(
+    warnings = CalculatedDeadline.objects.filter(
+        event__assignee=user, event__deleted_at__isnull=True,
+        event__matter__deleted_at__isnull=True, event__matter__client__deleted_at__isnull=True,
+    ).filter(
         Q(needs_review=True) | ~Q(last_error="")
     ).select_related("event")
     if matter is not None:

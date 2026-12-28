@@ -134,7 +134,10 @@ def deadline_datetime(day):
 
 
 def refresh_deadlines(user, matter=None):
-    deadlines = CalculatedDeadline.objects.filter(event__assignee=user).select_related("event")
+    deadlines = CalculatedDeadline.objects.filter(
+        event__assignee=user, event__deleted_at__isnull=True,
+        event__matter__deleted_at__isnull=True, event__matter__client__deleted_at__isnull=True,
+    ).select_related("event")
     if matter is not None:
         deadlines = deadlines.filter(event__matter=matter)
     calendar = AndalusianCalendar()
@@ -156,7 +159,7 @@ def refresh_deadlines(user, matter=None):
             CalculatedDeadline.objects.filter(pk=deadline.pk, event__assignee=user, **values).update(last_error=str(exc))
             continue
         with transaction.atomic():
-            event = Event.objects.select_for_update().filter(pk=deadline.event_id, assignee=user).first()
+            event = Event.objects.select_for_update(of=("self",)).filter(pk=deadline.event_id, assignee=user).first()
             if event is None:
                 continue
             current = CalculatedDeadline.objects.select_for_update().filter(pk=deadline.pk, **values).first()

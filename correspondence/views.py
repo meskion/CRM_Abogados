@@ -136,7 +136,9 @@ def resend_webhook(request):
     except (ValueError, KeyError, TypeError):
         return HttpResponseBadRequest("Evento no válido.")
 
-    record = EmailRecord.objects.filter(provider_id=email_id, direction=EmailRecord.Direction.INBOUND).first()
+    record = EmailRecord.all_objects.filter(provider_id=email_id, direction=EmailRecord.Direction.INBOUND).first()
+    if record is not None and not EmailRecord.objects.filter(pk=record.pk).exists():
+        return HttpResponse(status=200)
     if record is None:
         try:
             received = retrieve_inbound(email_id)
