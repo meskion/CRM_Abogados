@@ -5,6 +5,11 @@ from accounts.soft_delete import SoftDeleteModel
 from clients.models import Client
 
 
+class MatterNumberSequence(models.Model):
+    year = models.PositiveSmallIntegerField(primary_key=True)
+    last_number = models.PositiveBigIntegerField(default=0)
+
+
 class Matter(SoftDeleteModel):
     deleted_parents = ("client",)
     class Status(models.TextChoices):

@@ -1,5 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
@@ -12,6 +13,7 @@ from documents.models import Document
 
 from .forms import MatterForm
 from .models import Matter
+from .numbering import create_numbered_matter
 
 
 @login_required
@@ -54,9 +56,13 @@ def matter_create(request):
         matter = form.save(commit=False)
         matter.created_by = request.user
         matter.updated_by = request.user
-        matter.save()
-        messages.success(request, "El expediente se ha creado.")
-        return redirect("matters:detail", pk=matter.pk)
+        try:
+            create_numbered_matter(matter)
+        except ValidationError as error:
+            form.add_error(None, error)
+        else:
+            messages.success(request, "El expediente se ha creado.")
+            return redirect("matters:detail", pk=matter.pk)
     return render(request, "matters/matter_form.html", {"form": form})
 
 

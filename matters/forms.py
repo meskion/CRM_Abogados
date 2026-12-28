@@ -28,7 +28,7 @@ class ClientMatterFormMixin:
 class MatterForm(forms.ModelForm):
     class Meta:
         model = Matter
-        fields = ["reference", "title", "client", "status", "description"]
+        fields = ["title", "client", "status", "description"]
         widgets = {
             "description": forms.Textarea(attrs={"rows": 4}),
         }

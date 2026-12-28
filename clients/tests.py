@@ -121,7 +121,6 @@ class CrmWorkflowTests(TestCase):
         response = self.client.post(
             reverse("matters:create"),
             {
-                "reference": "2026-099",
                 "title": "Consulta de arrendamiento",
                 "client": client.pk,
                 "status": Matter.Status.OPEN,
@@ -129,13 +128,13 @@ class CrmWorkflowTests(TestCase):
             },
         )
 
-        matter = Matter.objects.get(reference="2026-099")
+        matter = Matter.objects.get(title="Consulta de arrendamiento")
         self.assertRedirects(response, reverse("matters:detail", args=[matter.pk]))
         self.assertEqual(matter.client, client)
         self.assertEqual(matter.created_by, self.user)
 
         response = self.client.get(reverse("matters:list"), {"q": "Ana Pérez"})
-        self.assertContains(response, "2026-099")
+        self.assertContains(response, matter.reference)
 
     def test_document_upload_download_and_access_control(self):
         client = self.create_client()

@@ -7,6 +7,7 @@
 <form method="post" class="panel editor-form">
   {% csrf_token %}
   {% if form.non_field_errors %}<div class="form-alert">{{ form.non_field_errors }}</div>{% endif %}
+  <p>{% if is_edit %}Número de expediente: <strong>{{ matter.reference }}</strong>.{% else %}El número de expediente se asignará automáticamente al guardar.{% endif %}</p>
   <div class="form-section-title"><span class="section-number">01</span><div><strong>Información del asunto</strong><small>Los datos con * son obligatorios.</small></div></div>
   <div class="form-grid">
     {% for field in form %}

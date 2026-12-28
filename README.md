@@ -28,6 +28,8 @@ Se admiten archivos PDF, Word, TXT y EML de hasta 10 MB.
 
 Las tareas pueden estar pendientes, en curso o completadas y tener prioridad baja, media, alta o urgente. Las tareas existentes y las nuevas comienzan con prioridad media. Dentro de cada columna se ordenan de urgente a baja, y a igualdad de prioridad por fecha de vencimiento. El responsable puede cambiar el estado arrastrando la ficha o usando su selector.
 
+Los nuevos expedientes reciben automáticamente un número con el año local y un correlativo anual, por ejemplo `2026-001`. La numeración continúa a partir del mayor número existente para ese año, incluidos los expedientes borrados lógicamente; crece a más de tres cifras cuando es necesario. Los números existentes se conservan y no se pueden modificar desde la aplicación.
+
 Las tareas y los eventos solo pueden asignarse a usuarios activos del despacho, no a cuentas del portal. En correos salientes, presupuestos y documentos, el selector de expediente se filtra al elegir un cliente si JavaScript está activado; el servidor comprueba la asociación en cualquier caso.
 
 Los avisos personales incluyen desde hoy hasta siete días naturales después, además de tareas pendientes o en curso y vencimientos pendientes anteriores. Las citas pasadas no generan avisos. La simulación se registra como máximo una vez por elemento y día al abrir el panel; no se envía ningún mensaje real ni se ejecuta en segundo plano. La demo no garantiza avisos oportunos.
